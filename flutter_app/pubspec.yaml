@@ -1,0 +1,32 @@
+name: movea
+description: Móvea — escuela online de danza consciente (versión Flutter).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  go_router: ^14.6.0
+  provider: ^6.1.2
+  shared_preferences: ^2.3.3
+  google_fonts: ^6.2.1
+  video_player: ^2.9.2
+  lucide_icons_flutter: ^4.0.2
+  image_picker: ^1.2.4
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/data/

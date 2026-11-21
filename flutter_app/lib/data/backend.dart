@@ -1,0 +1,87 @@
+import 'dart:typed_data';
+
+import '../models/models.dart';
+
+/// Contrato entre la UI y el backend.
+///
+/// Las pantallas solo hablan con esta interfaz (a través de `Api` y
+/// `AuthController`). Hoy la implementa [LocalBackend] (datos en el
+/// dispositivo). Para pasar a Firebase basta con crear `FirebaseBackend`
+/// que implemente esta misma clase y registrarlo en `main.dart`.
+///
+/// Convención: los métodos que devuelven `String?` devuelven `null` si todo
+/// fue bien, o un mensaje de error para mostrar.
+abstract class Backend {
+  // ---------------------------------------------------------------- Auth
+
+  /// Perfil de la sesión actual (o null si no hay sesión).
+  Profile? get currentUser;
+
+  /// Notifica cada cambio de sesión (login, logout, perfil actualizado).
+  Stream<Profile?> get authChanges;
+
+  /// Restaura la sesión guardada al arrancar la app.
+  Future<void> init();
+
+  Future<String?> signIn(String email, String password);
+  Future<String?> signUp(String email, String password, String displayName);
+  Future<void> signOut();
+  Future<String?> resetPassword(String email);
+
+  // -------------------------------------------------------------- Perfil
+
+  /// Actualiza nombre y/o foto. [avatarBytes] es la imagen elegida
+  /// (en Firebase se subiría a Storage); [removeAvatar] quita la foto.
+  Future<String?> updateProfile({String? displayName, Uint8List? avatarBytes, bool removeAvatar = false});
+  Future<String?> changeEmail(String newEmail, String currentPassword);
+  Future<String?> changePassword(String currentPassword, String newPassword);
+
+  // ------------------------------------------------------------ Catálogo
+
+  Future<ApiResult<List<Course>>> fetchCourses();
+  Future<ApiResult<List<Course>>> fetchFeaturedCourses();
+  Future<ApiResult<(Course?, List<CourseModule>)>> fetchCourseDetail(String id);
+  Future<ApiResult<List<CoursePackage>>> fetchPackages();
+  Future<ApiResult<List<Instructor>>> fetchInstructors();
+
+  // ------------------------------------------------- Datos de la alumna
+
+  Future<ApiResult<List<String>>> fetchEnrolledCourseIds();
+  Future<ApiResult<Map<String, LessonProgress>>> fetchLessonProgress();
+  Future<String?> upsertProgress(String lessonId, bool completed, int positionSeconds);
+  Future<ApiResult<CheckoutResult>> checkout(List<CartItem> items);
+  Future<ApiResult<List<Purchase>>> fetchPurchases();
+
+  // ------------------------------------------- Administración (solo admin)
+  // Un id vacío ('') en save* significa "crear nuevo". Devuelven el id guardado.
+
+  Future<ApiResult<String>> saveInstructor(Instructor instructor);
+  Future<String?> deleteInstructor(String id);
+
+  Future<ApiResult<String>> saveCourse(Course course);
+
+  /// Borra el curso con sus módulos y clases, y lo quita de los paquetes.
+  Future<String?> deleteCourse(String id);
+
+  Future<ApiResult<String>> saveModule(CourseModule module);
+
+  /// Borra el módulo con sus clases.
+  Future<String?> deleteModule(String id);
+
+  Future<ApiResult<String>> saveLesson(Lesson lesson);
+  Future<String?> deleteLesson(String id);
+
+  Future<ApiResult<String>> savePackage(CoursePackage package, List<String> courseIds);
+  Future<String?> deletePackage(String id);
+}
+
+/// Resultado de una compra.
+/// Si [message] no es null, no se compró nada (por ejemplo, ya tenía todo).
+class CheckoutResult {
+  final String? purchaseId;
+  final int totalCents;
+  final List<String> enrolledCourseIds;
+  final String? message;
+
+  const CheckoutResult({this.purchaseId, this.totalCents = 0, this.enrolledCourseIds = const [], this.message});
+}

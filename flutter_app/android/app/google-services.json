@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "265724168967",
+    "project_id": "movea-server",
+    "storage_bucket": "movea-server.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:265724168967:android:032de46810e694b80113a2",
+        "android_client_info": {
+          "package_name": "dance.movea.movea"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATmiItOZOUKv3mCh3n5CYGURscOT0ae38"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

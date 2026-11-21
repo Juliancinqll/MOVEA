@@ -1,0 +1,567 @@
+{
+  "instructors": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "name": "Laura Vega",
+      "bio": "Bailarina y docente de ballet con más de 15 años de trayectoria. Formada en la Escuela Nacional de Danza, combina técnica clásica con una mirada consciente del cuerpo.",
+      "avatar_url": "https://images.pexels.com/photos/6719010/pexels-photo-6719010.jpeg?auto=compress&cs=tinysrgb&h=400&w=400"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "name": "Mateo Ríos",
+      "bio": "Bailarín y coreógrafo de bachata sensual. Ha competido internacionalmente y enseña con un enfoque en conexión, ritmo y expresión.",
+      "avatar_url": "https://images.pexels.com/photos/17718750/pexels-photo-17718750.jpeg?auto=compress&cs=tinysrgb&h=400&w=400"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "name": "Sofía Castro",
+      "bio": "Contemporánea y improvisación. Su trabajo explora la libertad de movimiento y la presencia escénica.",
+      "avatar_url": "https://images.pexels.com/photos/3901636/pexels-photo-3901636.jpeg?auto=compress&cs=tinysrgb&h=400&w=400"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000004",
+      "name": "Daniela Morás",
+      "bio": "Especialista en heels dance y jazz funk. Con energía y actitud, guía a sus alumnas a encontrar seguridad sobre el taco.",
+      "avatar_url": "https://images.pexels.com/photos/8957631/pexels-photo-8957631.jpeg?auto=compress&cs=tinysrgb&h=400&w=400"
+    }
+  ],
+  "courses": [
+    {
+      "id": "00000000-0000-0000-0000-000000000011",
+      "title": "Ballet Inicial",
+      "description": "Un recorrido desde los fundamentos del ballet: postura, posición de brazos, trabajo en la barra y musicalidad. Pensado para quienes se acercan al ballet por primera vez, sin exigencias y con acompañamiento cercano.",
+      "style": "Ballet",
+      "level": "Para empezar",
+      "price_cents": 1900,
+      "image_url": "https://images.pexels.com/photos/8463037/pexels-photo-8463037.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+      "sample_video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+      "instructor_id": "00000000-0000-0000-0000-000000000001",
+      "duration_text": "8 semanas",
+      "is_featured": true,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000012",
+      "title": "Bachata Sensual",
+      "description": "Descubre la bachata desde la conexión y el ritmo. Aprende figuras, body waves y la expresión que hace única a la bachata sensual.",
+      "style": "Bachata",
+      "level": "Nivel abierto",
+      "price_cents": 1900,
+      "image_url": "https://images.pexels.com/photos/8281157/pexels-photo-8281157.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+      "sample_video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      "instructor_id": "00000000-0000-0000-0000-000000000002",
+      "duration_text": "6 semanas",
+      "is_featured": true,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000013",
+      "title": "Contemporáneo",
+      "description": "Explora el movimiento contemporáneo desde la libertad y la presencia. Suelo, improvisación guiada y secuencias que invitan a habitar el cuerpo.",
+      "style": "Contemporáneo",
+      "level": "Intermedio",
+      "price_cents": 2400,
+      "image_url": "https://images.pexels.com/photos/6926734/pexels-photo-6926734.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+      "sample_video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      "instructor_id": "00000000-0000-0000-0000-000000000003",
+      "duration_text": "10 semanas",
+      "is_featured": true,
+      "sort_order": 3
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000014",
+      "title": "Heels Dance",
+      "description": "Seguridad, actitud y coreografía sobre taco. Un curso para soltar el cuerpo, ganar confianza y aprender rutinas con carácter.",
+      "style": "Heels",
+      "level": "Nivel abierto",
+      "price_cents": 1900,
+      "image_url": "https://images.pexels.com/photos/14100693/pexels-photo-14100693.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+      "sample_video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+      "instructor_id": "00000000-0000-0000-0000-000000000004",
+      "duration_text": "5 semanas",
+      "is_featured": false,
+      "sort_order": 4
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000015",
+      "title": "Jazz Funk",
+      "description": "Energía, musicalidad y flow. Coreografías dinámicas que mezclar jazz y funk para que encuentres tu estilo sobre el escenario.",
+      "style": "Jazz Funk",
+      "level": "Intermedio",
+      "price_cents": 2200,
+      "image_url": "https://images.pexels.com/photos/6926046/pexels-photo-6926046.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+      "sample_video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+      "instructor_id": "00000000-0000-0000-0000-000000000004",
+      "duration_text": "7 semanas",
+      "is_featured": false,
+      "sort_order": 5
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000016",
+      "title": "Flexibilidad y Movilidad",
+      "description": "Gana movilidad, control y bienestar. Sesiones progresivas para soltar tensión, mejorar tu rango de movimiento y cuidar tu cuerpo.",
+      "style": "Flexibilidad",
+      "level": "Todos los niveles",
+      "price_cents": 1500,
+      "image_url": "https://images.pexels.com/photos/3764396/pexels-photo-3764396.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+      "sample_video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+      "instructor_id": "00000000-0000-0000-0000-000000000001",
+      "duration_text": "4 semanas",
+      "is_featured": false,
+      "sort_order": 6
+    }
+  ],
+  "modules": [
+    {
+      "id": "00000000-0000-0000-0000-000000000101",
+      "course_id": "00000000-0000-0000-0000-000000000011",
+      "title": "Fundamentos y postura",
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000102",
+      "course_id": "00000000-0000-0000-0000-000000000011",
+      "title": "Trabajo en la barra",
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000103",
+      "course_id": "00000000-0000-0000-0000-000000000011",
+      "title": "Centro y musicalidad",
+      "sort_order": 3
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000201",
+      "course_id": "00000000-0000-0000-0000-000000000012",
+      "title": "Pasos básicos y ritmo",
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000202",
+      "course_id": "00000000-0000-0000-0000-000000000012",
+      "title": "Body waves y conexión",
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000203",
+      "course_id": "00000000-0000-0000-0000-000000000012",
+      "title": "Figuras y coreografía",
+      "sort_order": 3
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000301",
+      "course_id": "00000000-0000-0000-0000-000000000013",
+      "title": "Suelo y respiración",
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000302",
+      "course_id": "00000000-0000-0000-0000-000000000013",
+      "title": "Improvisación guiada",
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000303",
+      "course_id": "00000000-0000-0000-0000-000000000013",
+      "title": "Secuencia y presencia",
+      "sort_order": 3
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000401",
+      "course_id": "00000000-0000-0000-0000-000000000014",
+      "title": "Seguridad sobre el taco",
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000402",
+      "course_id": "00000000-0000-0000-0000-000000000014",
+      "title": "Coreografía con actitud",
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000501",
+      "course_id": "00000000-0000-0000-0000-000000000015",
+      "title": "Calentamiento y estilo",
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000502",
+      "course_id": "00000000-0000-0000-0000-000000000015",
+      "title": "Coreografía funk",
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000503",
+      "course_id": "00000000-0000-0000-0000-000000000015",
+      "title": "Montaje final",
+      "sort_order": 3
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000601",
+      "course_id": "00000000-0000-0000-0000-000000000016",
+      "title": "Movilidad articular",
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000602",
+      "course_id": "00000000-0000-0000-0000-000000000016",
+      "title": "Estiramientos profundos",
+      "sort_order": 2
+    }
+  ],
+  "lessons": [
+    {
+      "id": "00000000-0000-0000-0000-000000001101",
+      "module_id": "00000000-0000-0000-0000-000000000101",
+      "title": "Bienvenida al curso",
+      "duration_seconds": 180,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+      "is_free_sample": true,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001102",
+      "module_id": "00000000-0000-0000-0000-000000000101",
+      "title": "Postura básica del ballet",
+      "duration_seconds": 420,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001103",
+      "module_id": "00000000-0000-0000-0000-000000000101",
+      "title": "Posiciones de brazos",
+      "duration_seconds": 360,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      "is_free_sample": false,
+      "sort_order": 3
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001104",
+      "module_id": "00000000-0000-0000-0000-000000000102",
+      "title": "Pliés y tendus en la barra",
+      "duration_seconds": 480,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+      "is_free_sample": false,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001105",
+      "module_id": "00000000-0000-0000-0000-000000000102",
+      "title": "Développé y grand battement",
+      "duration_seconds": 420,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001106",
+      "module_id": "00000000-0000-0000-0000-000000000103",
+      "title": "Centro: port de bras",
+      "duration_seconds": 360,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+      "is_free_sample": false,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001107",
+      "module_id": "00000000-0000-0000-0000-000000000103",
+      "title": "Saltos pequeños y musicalidad",
+      "duration_seconds": 390,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001201",
+      "module_id": "00000000-0000-0000-0000-000000000201",
+      "title": "Introducción a la bachata",
+      "duration_seconds": 200,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      "is_free_sample": true,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001202",
+      "module_id": "00000000-0000-0000-0000-000000000201",
+      "title": "Paso básico lateral",
+      "duration_seconds": 300,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001203",
+      "module_id": "00000000-0000-0000-0000-000000000201",
+      "title": "Conteo y musicalidad",
+      "duration_seconds": 240,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+      "is_free_sample": false,
+      "sort_order": 3
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001204",
+      "module_id": "00000000-0000-0000-0000-000000000202",
+      "title": "Body wave frontal",
+      "duration_seconds": 360,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+      "is_free_sample": false,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001205",
+      "module_id": "00000000-0000-0000-0000-000000000202",
+      "title": "Conexión de pareja",
+      "duration_seconds": 420,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001206",
+      "module_id": "00000000-0000-0000-0000-000000000203",
+      "title": "Figura: el columpio",
+      "duration_seconds": 390,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      "is_free_sample": false,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001207",
+      "module_id": "00000000-0000-0000-0000-000000000203",
+      "title": "Coreografía final",
+      "duration_seconds": 480,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001301",
+      "module_id": "00000000-0000-0000-0000-000000000301",
+      "title": "Conoce el contemporáneo",
+      "duration_seconds": 210,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      "is_free_sample": true,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001302",
+      "module_id": "00000000-0000-0000-0000-000000000301",
+      "title": "Trabajo de suelo: rodar y fluir",
+      "duration_seconds": 450,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001303",
+      "module_id": "00000000-0000-0000-0000-000000000301",
+      "title": "Respiración y peso",
+      "duration_seconds": 360,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+      "is_free_sample": false,
+      "sort_order": 3
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001304",
+      "module_id": "00000000-0000-0000-0000-000000000302",
+      "title": "Improvisación guiada I",
+      "duration_seconds": 420,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+      "is_free_sample": false,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001305",
+      "module_id": "00000000-0000-0000-0000-000000000302",
+      "title": "Improvisación guiada II",
+      "duration_seconds": 420,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001306",
+      "module_id": "00000000-0000-0000-0000-000000000303",
+      "title": "Secuencia de movimiento",
+      "duration_seconds": 480,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      "is_free_sample": false,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001307",
+      "module_id": "00000000-0000-0000-0000-000000000303",
+      "title": "Presencia escénica",
+      "duration_seconds": 360,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001401",
+      "module_id": "00000000-0000-0000-0000-000000000401",
+      "title": "Primeros pasos en taco",
+      "duration_seconds": 240,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+      "is_free_sample": true,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001402",
+      "module_id": "00000000-0000-0000-0000-000000000401",
+      "title": "Caminata con actitud",
+      "duration_seconds": 360,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001403",
+      "module_id": "00000000-0000-0000-0000-000000000401",
+      "title": "Equilibrio y poses",
+      "duration_seconds": 300,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+      "is_free_sample": false,
+      "sort_order": 3
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001404",
+      "module_id": "00000000-0000-0000-0000-000000000402",
+      "title": "Coreografía: primer bloque",
+      "duration_seconds": 420,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      "is_free_sample": false,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001405",
+      "module_id": "00000000-0000-0000-0000-000000000402",
+      "title": "Coreografía: montaje completo",
+      "duration_seconds": 480,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001501",
+      "module_id": "00000000-0000-0000-0000-000000000501",
+      "title": "Calentamiento dinámico",
+      "duration_seconds": 300,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+      "is_free_sample": false,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001502",
+      "module_id": "00000000-0000-0000-0000-000000000501",
+      "title": "Estilo y actitud funk",
+      "duration_seconds": 360,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001503",
+      "module_id": "00000000-0000-0000-0000-000000000502",
+      "title": "Coreografía: bloque A",
+      "duration_seconds": 420,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      "is_free_sample": false,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001504",
+      "module_id": "00000000-0000-0000-0000-000000000502",
+      "title": "Coreografía: bloque B",
+      "duration_seconds": 420,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001505",
+      "module_id": "00000000-0000-0000-0000-000000000503",
+      "title": "Montaje final completo",
+      "duration_seconds": 540,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+      "is_free_sample": false,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001601",
+      "module_id": "00000000-0000-0000-0000-000000000601",
+      "title": "Movilidad de cadera",
+      "duration_seconds": 300,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+      "is_free_sample": true,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001602",
+      "module_id": "00000000-0000-0000-0000-000000000601",
+      "title": "Movilidad de columna",
+      "duration_seconds": 360,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001603",
+      "module_id": "00000000-0000-0000-0000-000000000602",
+      "title": "Estiramientos de piernas",
+      "duration_seconds": 420,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      "is_free_sample": false,
+      "sort_order": 1
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000001604",
+      "module_id": "00000000-0000-0000-0000-000000000602",
+      "title": "Relajación y bienestar",
+      "duration_seconds": 300,
+      "video_url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+      "is_free_sample": false,
+      "sort_order": 2
+    }
+  ],
+  "packages": [
+    {
+      "id": "00000000-0000-0000-0000-000000000021",
+      "title": "Pack Iniciación",
+      "description": "Empieza a moverte con los fundamentos del ballet y la flexibilidad. Dos cursos para construir tu base.",
+      "price_cents": 2900,
+      "image_url": "https://images.pexels.com/photos/13423797/pexels-photo-13423797.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000022",
+      "title": "Pack Expresión",
+      "description": "Contemporáneo, Heels y Jazz Funk: tres cursos para explorar tu expresión y tu actitud sobre el escenario.",
+      "price_cents": 5200,
+      "image_url": "https://images.pexels.com/photos/10273380/pexels-photo-10273380.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"
+    }
+  ],
+  "package_courses": [
+    {
+      "package_id": "00000000-0000-0000-0000-000000000021",
+      "course_id": "00000000-0000-0000-0000-000000000011"
+    },
+    {
+      "package_id": "00000000-0000-0000-0000-000000000021",
+      "course_id": "00000000-0000-0000-0000-000000000016"
+    },
+    {
+      "package_id": "00000000-0000-0000-0000-000000000022",
+      "course_id": "00000000-0000-0000-0000-000000000013"
+    },
+    {
+      "package_id": "00000000-0000-0000-0000-000000000022",
+      "course_id": "00000000-0000-0000-0000-000000000014"
+    },
+    {
+      "package_id": "00000000-0000-0000-0000-000000000022",
+      "course_id": "00000000-0000-0000-0000-000000000015"
+    }
+  ]
+}
