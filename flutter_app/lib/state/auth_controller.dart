@@ -27,11 +27,40 @@ class AuthController extends ChangeNotifier {
 
   bool get isLoggedIn => profile != null;
   bool get isAdmin => profile?.isAdmin ?? false;
+  bool get supportsDemoAccounts => _backend.supportsDemoAccounts;
+  bool get supportsGoogleSignIn => _backend.supportsGoogleSignIn;
+  bool get usesPasswordSignIn => _backend.usesPasswordSignIn;
+  bool get emailChangeRequiresVerification => _backend.emailChangeRequiresVerification;
 
-  Future<String?> signIn(String email, String password) => _backend.signIn(email, password);
-  Future<String?> signUp(String email, String password, String displayName) =>
-      _backend.signUp(email, password, displayName);
-  Future<void> signOut() => _backend.signOut();
+  // Update before the caller navigates; Firebase stream delivery may lag behind
+  // the completed request, otherwise the router can still see a signed-out user.
+  Future<String?> signIn(String email, String password) async {
+    final error = await _backend.signIn(email, password);
+    _syncProfile();
+    return error;
+  }
+
+  Future<String?> signUp(String email, String password, String displayName) async {
+    final error = await _backend.signUp(email, password, displayName);
+    _syncProfile();
+    return error;
+  }
+
+  Future<String?> signInWithGoogle() async {
+    final error = await _backend.signInWithGoogle();
+    _syncProfile();
+    return error;
+  }
+
+  Future<void> signOut() async {
+    await _backend.signOut();
+    _syncProfile();
+  }
+
+  void _syncProfile() {
+    profile = _backend.currentUser;
+    notifyListeners();
+  }
   Future<String?> resetPassword(String email) => _backend.resetPassword(email);
 
   @override

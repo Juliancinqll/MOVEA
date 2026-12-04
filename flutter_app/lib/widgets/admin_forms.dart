@@ -159,7 +159,17 @@ class AdminSwitch extends StatelessWidget {
 }
 
 /// Pide confirmación antes de borrar. Devuelve true si se confirma.
-Future<bool> confirmDelete(BuildContext context, {required String title, required String message}) async {
+Future<bool> confirmDelete(BuildContext context, {required String title, required String message}) =>
+    confirmAction(context, title: title, message: message, confirmLabel: 'Eliminar', icon: LucideIcons.trash2);
+
+/// Diálogo de confirmación con el estilo de la marca. Devuelve true si se confirma.
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String confirmLabel = 'Confirmar',
+  IconData icon = LucideIcons.checkCircle2,
+}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => Dialog(
@@ -173,13 +183,13 @@ Future<bool> confirmDelete(BuildContext context, {required String title, require
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(LucideIcons.trash2, size: 28, color: AppColors.rose),
+              Icon(icon, size: 28, color: AppColors.rose),
               const SizedBox(height: 14),
               Text(title, style: AppText.display(24, color: AppColors.wine)),
               const SizedBox(height: 10),
               Text(message, style: AppText.sans(size: 13, color: AppColors.mutedAlt, height: 1.6)),
               const SizedBox(height: 24),
-              MoveaButton(label: 'Eliminar', fullWidth: true, onPressed: () => Navigator.of(context).pop(true)),
+              MoveaButton(label: confirmLabel, fullWidth: true, onPressed: () => Navigator.of(context).pop(true)),
               const SizedBox(height: 12),
               Center(child: TextLink(label: 'Cancelar', icon: null, onTap: () => Navigator.of(context).pop(false))),
             ],
@@ -225,7 +235,7 @@ class AdminIconAction extends StatelessWidget {
   final bool danger;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
+  Widget build(BuildContext context) => MoveaTooltip(
         message: tooltip,
         child: HoverBuilder(
           onTap: onTap,

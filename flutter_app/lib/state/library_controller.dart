@@ -22,6 +22,9 @@ class LibraryController extends ChangeNotifier {
   Set<String> enrolled = {};
   Map<String, LessonProgress> progress = {};
   bool loaded = false;
+  String? error;
+  int _request = 0;
+  bool _disposed = false;
 
   bool owns(String courseId) => enrolled.contains(courseId);
 
@@ -32,11 +35,16 @@ class LibraryController extends ChangeNotifier {
     final uid = _auth.profile?.id;
     if (uid != _uid) {
       _uid = uid;
+      enrolled = {};
+      progress = {};
+      loaded = false;
       refresh();
     }
   }
 
   Future<void> refresh() async {
+    final request = ++_request;
+    error = null;
     if (_auth.profile == null) {
       enrolled = {};
       progress = {};
@@ -45,6 +53,8 @@ class LibraryController extends ChangeNotifier {
       return;
     }
     final (e, p) = await (Api.fetchEnrolledCourseIds(), Api.fetchLessonProgress()).wait;
+    if (_disposed || request != _request) return;
+    error = e.error ?? p.error;
     enrolled = e.data.toSet();
     progress = Map.of(p.data);
     loaded = true;
@@ -52,14 +62,23 @@ class LibraryController extends ChangeNotifier {
   }
 
   /// Guarda el progreso de una clase y actualiza la UI al momento.
-  Future<void> saveProgress(String lessonId, {required bool completed, required int positionSeconds}) async {
+  Future<String?> saveProgress(String lessonId, {required bool completed, required int positionSeconds}) async {
+    final uid = _uid;
+    final saveError = await Api.upsertProgress(lessonId, completed, positionSeconds);
+    if (_disposed || uid != _uid) return saveError;
+    if (saveError != null) {
+      error = saveError;
+      notifyListeners();
+      return saveError;
+    }
+    error = null;
     progress[lessonId] = LessonProgress(
       completed: completed,
       positionSeconds: positionSeconds,
       updatedAt: DateTime.now(),
     );
     notifyListeners();
-    await Api.upsertProgress(lessonId, completed, positionSeconds);
+    return null;
   }
 
   /// Resumen de avance de un curso a partir de sus clases.
@@ -85,6 +104,8 @@ class LibraryController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    ++_request;
     _auth.removeListener(_onAuthChanged);
     super.dispose();
   }

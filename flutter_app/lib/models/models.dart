@@ -59,6 +59,7 @@ class Course {
   final String? instructorId;
   final String? durationText;
   final bool isFeatured;
+  final bool isPublished;
   final int sortOrder;
   final Instructor? instructor;
 
@@ -74,6 +75,7 @@ class Course {
     this.instructorId,
     this.durationText,
     this.isFeatured = false,
+    this.isPublished = true,
     this.sortOrder = 0,
     this.instructor,
   });
@@ -90,6 +92,7 @@ class Course {
         'instructor_id': instructorId,
         'duration_text': durationText,
         'is_featured': isFeatured,
+        'is_published': isPublished,
         'sort_order': sortOrder,
       };
 
@@ -107,6 +110,7 @@ class Course {
       instructorId: _str(j['instructor_id']),
       durationText: _str(j['duration_text']),
       isFeatured: j['is_featured'] == true,
+      isPublished: j['is_published'] != false,
       sortOrder: _int(j['sort_order']),
       instructor: ins is Map<String, dynamic> ? Instructor.fromJson(ins) : null,
     );

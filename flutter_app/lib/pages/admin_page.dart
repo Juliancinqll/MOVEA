@@ -11,6 +11,7 @@ import '../state/ui_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/admin_forms.dart';
+import '../widgets/admin_access_panel.dart';
 import '../widgets/common.dart';
 import '../widgets/states.dart';
 
@@ -30,6 +31,24 @@ class _AdminPageState extends State<AdminPage> {
   List<CoursePackage> _packages = [];
   bool _loading = true;
   String? _error;
+  bool _importing = false;
+
+  Future<void> _importCatalog() async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Cargar ejemplos',
+      message: 'Se crearán cursos de ejemplo como borradores. Los registros existentes no se sobrescriben. Revisa imágenes, videos y precios antes de publicar.',
+      confirmLabel: 'Cargar',
+      icon: LucideIcons.download,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _importing = true);
+    final error = await Api.backend.importDemoCatalog();
+    if (!mounted) return;
+    setState(() => _importing = false);
+    _toast(error ?? 'Ejemplos cargados como borradores');
+    if (error == null) await _load();
+  }
 
   @override
   void initState() {
@@ -141,16 +160,28 @@ class _AdminPageState extends State<AdminPage> {
               'Cursos (${_courses.length})',
               'Instructoras (${_instructors.length})',
               'Paquetes (${_packages.length})',
+              if (Api.backend.manualEnrollment) 'Alumnos y accesos',
             ],
             selected: _tab,
             onSelect: (i) => setState(() => _tab = i),
           ),
           const SizedBox(height: 22),
-          Align(
+          if (_tab < 3) Align(
             alignment: mobile ? Alignment.centerLeft : Alignment.centerRight,
             child: MoveaButton(label: newLabel, leadingIcon: LucideIcons.plus, onPressed: onNew),
           ),
           const SizedBox(height: 22),
+          if (_tab == 0 && Api.backend.manualEnrollment)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextLink(
+                label: _importing ? 'Cargando ejemplos...' : 'Cargar catálogo de ejemplo',
+                icon: null,
+                onTap: _importing ? null : _importCatalog,
+              ),
+            ),
+          if (_tab == 3) const AdminAccessPanel()
+          else
           if (_loading)
             const Spinner(label: 'Cargando contenido...')
           else if (_error != null)
@@ -169,7 +200,7 @@ class _AdminPageState extends State<AdminPage> {
                             c.instructor?.name ?? 'Sin instructora',
                           ].join(' · '),
                           trailing: formatPrice(c.priceCents),
-                          badge: c.isFeatured ? 'Destacado' : null,
+                          badge: !c.isPublished ? 'Borrador' : c.isFeatured ? 'Destacado' : null,
                           onTap: () => context.go('/admin/course/${c.id}'),
                           onEdit: () => context.go('/admin/course/${c.id}'),
                           onDelete: () => _deleteCourse(c),

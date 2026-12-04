@@ -43,7 +43,7 @@ class MoveaLogo extends StatelessWidget {
         fit: BoxFit.contain,
         color: AppColors.background,
         colorBlendMode: BlendMode.multiply,
-        semanticLabel: 'Móvea — baila, conecta, vive',
+        semanticLabel: 'Movea — baila, conecta, vive',
       );
 }
 
@@ -194,8 +194,13 @@ class _SiteShellState extends State<SiteShell> {
                         onSignOut: () async {
                           setState(() => _userMenuOpen = false);
                           final router = GoRouter.of(context);
-                          await context.read<AuthController>().signOut();
-                          router.go('/');
+                            final ui = context.read<UiController>();
+                            try {
+                              await context.read<AuthController>().signOut();
+                              if (mounted) router.go('/');
+                            } catch (_) {
+                              if (mounted) ui.showToast('No se pudo cerrar sesión. Inténtalo de nuevo.');
+                            }
                         },
                       ),
                     ),
@@ -696,7 +701,7 @@ class _Footer extends StatelessWidget {
 
     // Lucide eliminó los iconos de marca (Instagram/YouTube): se usan equivalentes genéricos.
     const socialIcons = [LucideIcons.camera, LucideIcons.squarePlay];
-    final copyright = Text('© 2024 Móvea', style: AppText.sans(size: 10, color: const Color(0xFFAB8E9B)));
+    final copyright = Text('© 2026 Movea', style: AppText.sans(size: 10, color: const Color(0xFFAB8E9B)));
     final social = mobile
         ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [

@@ -17,6 +17,41 @@ import 'backend.dart';
 /// - Usuarios, sesión, compras y progreso: SharedPreferences (en web = localStorage).
 /// - Las contraseñas se guardan en claro: SOLO DEMO.
 class LocalBackend implements Backend {
+  LocalBackend({this.enableDemoAuth = true});
+
+  final bool enableDemoAuth;
+
+  @override
+  bool get supportsDemoAccounts => enableDemoAuth;
+
+  @override
+  bool get supportsGoogleSignIn => false;
+
+  @override
+  bool get usesPasswordSignIn => true;
+
+  @override
+  Future<String?> signInWithGoogle() async => 'El acceso con Google no está disponible en este modo.';
+
+  @override
+  bool get emailChangeRequiresVerification => false;
+
+  @override
+  bool get manualEnrollment => false;
+
+  @override
+  bool get instantCheckout => true;
+  @override
+  Future<ApiResult<List<Profile>>> fetchStudents() async => const ApiResult([]);
+  @override
+  Future<ApiResult<List<String>>> fetchStudentEnrollments(String uid) async => const ApiResult([]);
+  @override
+  Future<ApiResult<List<String>>> fetchAccessRequests(String uid) async => const ApiResult([]);
+  @override
+  Future<String?> setCourseAccess(String uid, String courseId, bool active) async => 'Disponible con Firestore';
+  @override
+  Future<String?> importDemoCatalog() async => 'Disponible con Firestore';
+
   static const _usersKey = 'movea_users';
   static const _sessionKey = 'movea_session';
   static const _catalogKey = 'movea_catalog_v1';
@@ -34,14 +69,14 @@ class LocalBackend implements Backend {
       'id': _demoStudentId,
       'email': 'alumno@movea.dance',
       'password': 'alumno123',
-      'display_name': 'Alumna Móvea',
+      'display_name': 'Alumna Movea',
       'role': 'student',
     },
     'admin@movea.dance': {
       'id': 'demo-admin',
       'email': 'admin@movea.dance',
       'password': 'admin123',
-      'display_name': 'Admin Móvea',
+      'display_name': 'Admin Movea',
       'role': 'admin',
     },
   };
@@ -61,6 +96,7 @@ class LocalBackend implements Backend {
   @override
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
+    if (!enableDemoAuth) return;
     final users = _readUsers();
     var changed = false;
     _demoUsers.forEach((email, data) {
@@ -324,7 +360,7 @@ class LocalBackend implements Backend {
 
   // --------------------------------------------------- Datos de la alumna
 
-  String? get _uid => _current?.id;
+  String? get _uid => currentUser?.id;
 
   List<String> _readEnrollments(String uid) => _prefs.getStringList(_enrollKey(uid)) ?? [];
 
@@ -444,7 +480,9 @@ class LocalBackend implements Backend {
 
   // -------------------------------------------------------- Administración
 
-  String? _adminError() => (_current?.isAdmin ?? false) ? null : 'No autorizado: se requiere una cuenta de administración';
+  String? _adminError() => (currentUser?.isAdmin ?? false) ? null : 'No autorizado: se requiere una cuenta de administración';
+
+  Future<void> dispose() => _authCtrl.close();
 
   /// Inserta o reemplaza una fila por `id`. Devuelve el id final.
   Future<ApiResult<String>> _upsertRow(String table, Map<String, dynamic> row, String prefix) async {

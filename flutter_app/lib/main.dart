@@ -4,22 +4,50 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import 'data/backend.dart';
-import 'data/local_backend.dart';
+import 'data/firebase_backend.dart';
 import 'router.dart';
 import 'services/api.dart';
+import 'services/firebase_runtime.dart';
 import 'state/auth_controller.dart';
 import 'state/cart_controller.dart';
 import 'state/library_controller.dart';
 import 'state/ui_controller.dart';
 import 'theme/app_theme.dart';
+import 'widgets/common.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Backend activo. Para Firebase: crear FirebaseBackend (implements Backend)
-  // y cambiar solo esta línea.
-  final Backend backend = LocalBackend();
-  await backend.init();
+  final Backend backend;
+  try {
+    await FirebaseRuntime.initialize();
+    backend = FirebaseBackend();
+    await backend.init();
+  } catch (_) {
+    runApp(MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'No pudimos iniciar Movea. Revisa tu conexión e inténtalo de nuevo.',
+                  textAlign: TextAlign.center,
+                  style: AppText.serif(size: 18, color: AppColors.wine, height: 1.5),
+                ),
+                const SizedBox(height: 20),
+                MoveaButton(label: 'Reintentar', onPressed: main),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ));
+    return;
+  }
   Api.backend = backend;
 
   final cart = CartController();
@@ -55,7 +83,7 @@ class _MoveaAppState extends State<MoveaApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Móvea — Escuela online de danza',
+      title: 'Movea — Escuela online de danza',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       routerConfig: _router,

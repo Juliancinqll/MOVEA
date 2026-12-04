@@ -555,7 +555,7 @@ class _PurchaseCard extends StatelessWidget {
 
     final includes = [
       '$totalLessons clases en video',
-      'Acceso permanente',
+      Api.backend.instantCheckout ? 'Acceso permanente' : 'Acceso habilitado por la escuela',
       'Seguimiento de progreso',
       if (hasFreeLesson) 'Clase de muestra gratuita',
     ];
@@ -571,7 +571,7 @@ class _PurchaseCard extends StatelessWidget {
         children: [
           Text(formatPrice(course.priceCents), style: AppText.display(42, color: AppColors.wine, height: 1.1)),
           const SizedBox(height: 4),
-          Text('pago único · acceso permanente', style: AppText.sans(size: 10, color: const Color(0xFFA98A97))),
+          Text(Api.backend.instantCheckout ? 'pago único · acceso permanente' : 'Inscripción y pago coordinados con la escuela', style: AppText.sans(size: 10, color: const Color(0xFFA98A97))),
           const SizedBox(height: 22),
           if (isEnrolled) ...[
             banner('Ya tienes este curso'),

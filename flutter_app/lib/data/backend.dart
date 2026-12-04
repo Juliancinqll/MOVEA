@@ -5,13 +5,28 @@ import '../models/models.dart';
 /// Contrato entre la UI y el backend.
 ///
 /// Las pantallas solo hablan con esta interfaz (a través de `Api` y
-/// `AuthController`). Hoy la implementa [LocalBackend] (datos en el
-/// dispositivo). Para pasar a Firebase basta con crear `FirebaseBackend`
-/// que implemente esta misma clase y registrarlo en `main.dart`.
+/// `AuthController`). FirebaseAuthBackend combina autenticación Firebase y
+/// datos locales. LocalBackend se conserva para las pruebas sin servidor.
 ///
 /// Convención: los métodos que devuelven `String?` devuelven `null` si todo
 /// fue bien, o un mensaje de error para mostrar.
 abstract class Backend {
+  bool get supportsDemoAccounts;
+  bool get supportsGoogleSignIn;
+
+  /// false si la cuenta actual solo entra con Google (no tiene contraseña propia).
+  bool get usesPasswordSignIn;
+  bool get emailChangeRequiresVerification;
+  bool get manualEnrollment;
+
+  /// true si "Pagar" completa la compra al instante (pago simulado, sin cobro real).
+  bool get instantCheckout;
+  Future<ApiResult<List<Profile>>> fetchStudents();
+  Future<ApiResult<List<String>>> fetchStudentEnrollments(String uid);
+  Future<ApiResult<List<String>>> fetchAccessRequests(String uid);
+  Future<String?> setCourseAccess(String uid, String courseId, bool active);
+  Future<String?> importDemoCatalog();
+
   // ---------------------------------------------------------------- Auth
 
   /// Perfil de la sesión actual (o null si no hay sesión).
@@ -25,6 +40,10 @@ abstract class Backend {
 
   Future<String?> signIn(String email, String password);
   Future<String?> signUp(String email, String password, String displayName);
+
+  /// Entra (o crea la cuenta) con Google. Devuelve null si salió bien o si la
+  /// persona cerró la ventana: en ese caso [currentUser] sigue siendo null.
+  Future<String?> signInWithGoogle();
   Future<void> signOut();
   Future<String?> resetPassword(String email);
 

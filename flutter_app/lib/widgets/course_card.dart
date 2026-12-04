@@ -90,9 +90,11 @@ class _CourseCardState extends State<CourseCard> {
     };
     final fg = isWine ? Colors.white : const Color(0xFF621D38);
     void goDetail() => context.go('/course/${course.id}');
+    // En "Mis cursos" (onContinue) toda la tarjeta entra a las clases, igual que "Continuar".
+    final openCard = widget.onContinue ?? goDetail;
 
     return HoverBuilder(
-      onTap: goDetail,
+      onTap: openCard,
       builder: (context, hovered) => AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOut,
@@ -145,14 +147,14 @@ class _CourseCardState extends State<CourseCard> {
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             const Icon(LucideIcons.checkCircle2, size: 13, color: AppColors.rose),
                             const SizedBox(width: 5),
-                            Text('Comprado', style: AppText.sans(size: 10, color: AppColors.wine, weight: FontWeight.w600)),
+                            Text('Acceso habilitado', style: AppText.sans(size: 10, color: AppColors.wine, weight: FontWeight.w600)),
                           ]),
                         ),
                       ),
                     Positioned(
                       right: 15,
                       bottom: 15,
-                      child: CircleIconButton(icon: LucideIcons.arrowRight, onTap: goDetail, tooltip: 'Ver ${course.title}'),
+                      child: CircleIconButton(icon: LucideIcons.arrowRight, onTap: openCard, tooltip: 'Ver ${course.title}'),
                     ),
                   ],
                 ),
@@ -177,7 +179,7 @@ class _CourseCardState extends State<CourseCard> {
                     const SizedBox(height: 7),
                     Opacity(
                       opacity: 0.7,
-                      child: Text(course.instructor?.name ?? 'Móvea', style: AppText.sans(size: 11, color: fg)),
+                      child: Text(course.instructor?.name ?? 'Movea', style: AppText.sans(size: 11, color: fg)),
                     ),
                     if (course.durationText != null) ...[
                       const SizedBox(height: 12),
@@ -223,7 +225,7 @@ class _CourseCardState extends State<CourseCard> {
                           _CourseLink(
                             label: widget.onContinue != null ? 'Continuar' : 'Ver curso',
                             color: fg,
-                            onTap: widget.onContinue ?? goDetail,
+                            onTap: openCard,
                           )
                         else if (inCart)
                           Row(mainAxisSize: MainAxisSize.min, children: [

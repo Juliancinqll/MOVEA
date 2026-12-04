@@ -119,7 +119,7 @@ class _Hero extends StatelessWidget {
               variant: MoveaButtonVariant.dark,
               onPressed: () => context.go('/catalog'),
             ),
-            _PlayLink(label: 'Conoce Móvea', onTap: onKnowMore),
+            _PlayLink(label: 'Conoce Movea', onTap: onKnowMore),
           ],
         ),
         SizedBox(height: mobile ? 40 : 62),
@@ -258,7 +258,7 @@ class _HeroVisual extends StatelessWidget {
             child: RotatedBox(
               quarterTurns: 1,
               child: Text(
-                'MÓVEA / 01 — DANZA CONSCIENTE',
+                'Movea / 01 — DANZA CONSCIENTE',
                 style: AppText.sans(size: 8, color: const Color(0xFF9B6279), letterSpacingEm: 0.15),
               ),
             ),
@@ -416,7 +416,7 @@ class _Intro extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'En Móvea creemos que bailar no es hacerlo perfecto. Es escucharte, habitar tu cuerpo y encontrar una manera más auténtica de expresarte.',
+            'En Movea creemos que bailar no es hacerlo perfecto. Es escucharte, habitar tu cuerpo y encontrar una manera más auténtica de expresarte.',
             style: AppText.sans(size: 15, color: AppColors.mutedAlt, height: 1.8),
           ),
           const SizedBox(height: 20),
@@ -591,7 +591,7 @@ class _Method extends StatelessWidget {
             child: RotatedBox(
               quarterTurns: 3,
               child: Text(
-                'Móvea / Movimiento compartido',
+                'Movea / Movimiento compartido',
                 style: AppText.sans(size: 9, color: const Color(0xFF9E7890), letterSpacingEm: 0.1),
               ),
             ),
@@ -735,7 +735,7 @@ class _Testimonial extends StatelessWidget {
                     ),
                     const SizedBox(height: 21),
                     Text(
-                      '“Móvea me devolvió las ganas de bailar sin pensar en si lo estaba haciendo bien o mal. Ahora bailo para sentirme presente.”',
+                      '“Movea me devolvió las ganas de bailar sin pensar en si lo estaba haciendo bien o mal. Ahora bailo para sentirme presente.”',
                       textAlign: TextAlign.center,
                       style: AppText.serif(size: clampVw(context, 23, 3, 34), color: const Color(0xFF5D203A), height: 1.25),
                     ),

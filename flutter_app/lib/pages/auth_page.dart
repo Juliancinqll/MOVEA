@@ -48,6 +48,7 @@ class _AuthPageState extends State<AuthPage> {
       });
 
   Future<void> _submit() async {
+    if (_loading) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final auth = context.read<AuthController>();
     final router = GoRouter.of(context);
@@ -69,7 +70,7 @@ class _AuthPageState extends State<AuthPage> {
           if (resetErr != null) {
             _error = resetErr;
           } else {
-            _success = 'Te enviamos un correo para recuperar tu contraseña. Revisa tu bandeja de entrada.';
+            _success = 'Si existe una cuenta con ese correo, recibirás un enlace para recuperar tu contraseña. Revisa también spam.';
           }
         });
       case _Mode.signup:
@@ -99,6 +100,27 @@ class _AuthPageState extends State<AuthPage> {
         }
         router.go('/');
     }
+  }
+
+  Future<void> _google() async {
+    if (_loading) return;
+    final auth = context.read<AuthController>();
+    final router = GoRouter.of(context);
+    final signup = _mode == _Mode.signup;
+    setState(() {
+      _error = null;
+      _success = null;
+      _loading = true;
+    });
+    final err = await auth.signInWithGoogle();
+    if (!mounted) return;
+    setState(() => _loading = false);
+    if (err != null) {
+      setState(() => _error = err);
+      return;
+    }
+    // Si cerró la ventana de Google no hay sesión: se queda en esta pantalla.
+    if (auth.isLoggedIn) router.go(signup ? '/catalog' : '/');
   }
 
   void _fillDemo(bool admin) {
@@ -179,6 +201,16 @@ class _AuthPageState extends State<AuthPage> {
               loading: _loading,
               onPressed: _submit,
             ),
+            if (_mode != _Mode.reset && context.watch<AuthController>().supportsGoogleSignIn) ...[
+              const SizedBox(height: 18),
+              const _OrDivider(),
+              const SizedBox(height: 18),
+              _GoogleButton(
+                label: _mode == _Mode.signup ? 'Registrarme con Google' : 'Continuar con Google',
+                loading: _loading,
+                onTap: _google,
+              ),
+            ],
             const SizedBox(height: 22),
             Align(
               alignment: Alignment.centerLeft,
@@ -209,31 +241,33 @@ class _AuthPageState extends State<AuthPage> {
                 ],
               ),
             ],
-            const SizedBox(height: 30),
-            // .demo-accounts
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8EEF1),
-                border: Border.all(color: AppColors.border),
+            if (context.watch<AuthController>().supportsDemoAccounts) ...[
+              const SizedBox(height: 30),
+              // .demo-accounts
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8EEF1),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      const Icon(LucideIcons.info, size: 14, color: AppColors.rose),
+                      const SizedBox(width: 8),
+                      Text('CUENTAS DE PRUEBA', style: AppText.kicker()),
+                    ]),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(child: _DemoButton(icon: LucideIcons.graduationCap, label: 'Alumna', onTap: () => _fillDemo(false))),
+                      const SizedBox(width: 10),
+                      Expanded(child: _DemoButton(icon: LucideIcons.shield, label: 'Admin', onTap: () => _fillDemo(true))),
+                    ]),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    const Icon(LucideIcons.info, size: 14, color: AppColors.rose),
-                    const SizedBox(width: 8),
-                    Text('CUENTAS DE PRUEBA', style: AppText.kicker()),
-                  ]),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(child: _DemoButton(icon: LucideIcons.graduationCap, label: 'Alumna', onTap: () => _fillDemo(false))),
-                    const SizedBox(width: 10),
-                    Expanded(child: _DemoButton(icon: LucideIcons.shield, label: 'Admin', onTap: () => _fillDemo(true))),
-                  ]),
-                ],
-              ),
-            ),
+            ],
           ],
         ),
       ),
@@ -273,7 +307,7 @@ class _AuthPageState extends State<AuthPage> {
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 320),
                 child: Text(
-                  'Únete a Móvea y accede a cientos de clases de baile desde donde estés.',
+                  'Únete a Movea y accede a cientos de clases de baile desde donde estés.',
                   style: AppText.sans(size: 13, color: const Color(0xFFDCB8C7), height: 1.6),
                 ),
               ),
@@ -397,6 +431,50 @@ class _InputGroup extends StatelessWidget {
       ),
     );
   }
+}
+
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        const Expanded(child: HairLine()),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text('O', style: AppText.sans(size: 10, color: AppColors.mutedSoft, letterSpacingEm: 0.12)),
+        ),
+        const Expanded(child: HairLine()),
+      ]);
+}
+
+/// Botón "Continuar con Google" con el estilo de la página (borde fino, fondo blanco).
+class _GoogleButton extends StatelessWidget {
+  const _GoogleButton({required this.label, required this.onTap, this.loading = false});
+  final String label;
+  final VoidCallback onTap;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) => HoverBuilder(
+        onTap: loading ? null : onTap,
+        builder: (context, hovered) => AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          constraints: const BoxConstraints(minHeight: 49),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: hovered && !loading ? AppColors.rose : AppColors.border),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Lucide no incluye iconos de marca: "G" con el rosa de la paleta (como los iconos del formulario).
+              Text('G', style: AppText.sans(size: 17, color: AppColors.rose, weight: FontWeight.w700)),
+              const SizedBox(width: 12),
+              Text(loading ? 'Procesando...' : label, style: AppText.sans(size: 11, color: AppColors.wine, weight: FontWeight.w500)),
+            ],
+          ),
+        ),
+      );
 }
 
 class _DemoButton extends StatelessWidget {

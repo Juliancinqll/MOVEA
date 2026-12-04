@@ -8,9 +8,9 @@ import 'package:provider/provider.dart';
 import '../services/api.dart';
 import '../state/auth_controller.dart';
 import '../state/cart_controller.dart';
-import '../state/library_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
+import 'cart_checkout.dart';
 import 'common.dart';
 
 /// Equivalente a src/components/CartDrawer.tsx (`.cart-drawer`)
@@ -28,37 +28,16 @@ class _CartDrawerState extends State<CartDrawer> {
   void _close() => Scaffold.maybeOf(context)?.closeEndDrawer();
 
   Future<void> _handleCheckout() async {
-    final auth = context.read<AuthController>();
-    final cart = context.read<CartController>();
-    final library = context.read<LibraryController>();
-    final router = GoRouter.of(context);
-
-    if (!auth.isLoggedIn) {
-      _close();
-      router.go('/auth');
-      return;
-    }
     setState(() {
       _checkingOut = true;
       _error = null;
     });
-    final res = await Api.checkoutCart(cart.items);
+    final error = await submitCart(context, onLeave: _close);
     if (!mounted) return;
-    setState(() => _checkingOut = false);
-    if (res.hasError) {
-      setState(() => _error = res.error);
-      return;
-    }
-    final message = res.data.message;
-    if (message != null && message.isNotEmpty) {
-      setState(() => _error = message);
-      return;
-    }
-    cart.clear();
-    await library.refresh();
-    if (!mounted) return;
-    _close();
-    router.go('/my-courses');
+    setState(() {
+      _checkingOut = false;
+      _error = error;
+    });
   }
 
   @override
@@ -191,9 +170,19 @@ class _CartDrawerState extends State<CartDrawer> {
                   label: _checkingOut
                       ? 'Procesando...'
                       : auth.isLoggedIn
-                          ? 'Pagar'
-                          : 'Inicia sesión para pagar',
+                          ? (Api.backend.instantCheckout ? 'Pagar' : 'Solicitar acceso')
+                          : 'Inicia sesión para continuar',
                   onTap: _checkingOut ? null : _handleCheckout,
+                ),
+                const SizedBox(height: 14),
+                Center(
+                  child: TextLink(
+                    label: 'Ver carrito completo',
+                    onTap: () {
+                      _close();
+                      context.go('/cart');
+                    },
+                  ),
                 ),
                 const SizedBox(height: 14),
                 Row(
@@ -205,8 +194,10 @@ class _CartDrawerState extends State<CartDrawer> {
                     Flexible(
                       child: Text(
                         auth.isLoggedIn
-                            ? 'Pago simulado · no se cobra nada'
-                            : 'Necesitas una cuenta para completar la compra',
+                            ? (Api.backend.instantCheckout
+                                ? 'Pago simulado · no se cobra nada, acceso inmediato'
+                                : 'La escuela coordina el pago y habilita tu acceso')
+                            : 'Necesitas una cuenta para solicitar acceso',
                         style: AppText.sans(size: 10, color: AppColors.mutedSoft),
                       ),
                     ),

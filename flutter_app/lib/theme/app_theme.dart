@@ -134,6 +134,62 @@ class AppTheme {
         selectionColor: Color(0x55A73361),
         selectionHandleColor: AppColors.rose,
       ),
+      // Los widgets estándar (diálogos, menús, interruptores…) heredan la marca.
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(),
+        titleTextStyle: AppText.display(24, color: AppColors.wine),
+        contentTextStyle: AppText.sans(size: 13, color: AppColors.mutedAlt, height: 1.6),
+      ),
+      cardTheme: const CardThemeData(
+        color: AppColors.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(side: BorderSide(color: AppColors.border)),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.wine,
+          shape: const RoundedRectangleBorder(),
+          textStyle: AppText.sans(size: 11, weight: FontWeight.w500),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.wine,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 49),
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          shape: const RoundedRectangleBorder(),
+          textStyle: AppText.sans(size: 11, weight: FontWeight.w500),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: AppColors.wine,
+        titleTextStyle: AppText.serif(size: 16, color: AppColors.wine),
+        subtitleTextStyle: AppText.sans(size: 11, color: AppColors.mutedSoft),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.all(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? AppColors.rose : AppColors.tabInactive),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? AppColors.rose : Colors.transparent),
+        side: const BorderSide(color: AppColors.rose, width: 1.2),
+        shape: const RoundedRectangleBorder(),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.rose),
+      dividerTheme: const DividerThemeData(color: AppColors.border, space: 1),
+      inputDecorationTheme: InputDecorationTheme(
+        labelStyle: AppText.sans(size: 12, color: AppColors.mutedSoft),
+        hintStyle: AppText.sans(size: 13, color: const Color(0xFFB99AA8)),
+        border: const OutlineInputBorder(
+            borderRadius: BorderRadius.zero, borderSide: BorderSide(color: AppColors.border)),
+      ),
       sliderTheme: const SliderThemeData(
         activeTrackColor: AppColors.rose,
         inactiveTrackColor: AppColors.border,

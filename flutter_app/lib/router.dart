@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'pages/admin_course_page.dart';
 import 'pages/admin_page.dart';
 import 'pages/auth_page.dart';
+import 'pages/cart_page.dart';
 import 'pages/catalog_page.dart';
 import 'pages/course_detail_page.dart';
 import 'pages/home_page.dart';
@@ -47,6 +48,7 @@ GoRouter buildRouter(AuthController auth) {
             pageBuilder: (c, s) => page(s, CourseDetailPage(courseId: s.pathParameters['id']!)),
           ),
           GoRoute(path: '/auth', pageBuilder: (c, s) => page(s, const AuthPage())),
+          GoRoute(path: '/cart', pageBuilder: (c, s) => page(s, const CartPage())),
           GoRoute(path: '/my-courses', pageBuilder: (c, s) => page(s, const MyCoursesPage())),
           // Rutas hermanas con la misma key: al cambiar de lección se conserva
           // el estado de LearnPage (no se recarga todo el curso).

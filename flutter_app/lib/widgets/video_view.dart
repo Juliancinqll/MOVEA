@@ -1,12 +1,16 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/video_url.dart';
+import 'drive_player.dart';
+import 'youtube_video_view.dart';
 import 'common.dart';
 
 /// Reproductor sencillo con controles (equivalente a `<video controls>`).
-class VideoView extends StatefulWidget {
+class VideoView extends StatelessWidget {
   const VideoView({
     super.key,
     required this.url,
@@ -23,10 +27,79 @@ class VideoView extends StatefulWidget {
   final VoidCallback? onEnded;
 
   @override
-  State<VideoView> createState() => _VideoViewState();
+  Widget build(BuildContext context) {
+    final id = youtubeVideoId(url);
+    if (id != null) return YoutubeVideoView(key: ValueKey(id), videoId: id, startAt: startAt, onEnded: onEnded);
+    final driveId = driveFileId(url);
+    if (driveId != null) {
+      return _DriveVideoView(
+        key: ValueKey(driveId),
+        fileId: driveId,
+        autoPlay: autoPlay,
+        startAt: startAt,
+        onPosition: onPosition,
+        onEnded: onEnded,
+      );
+    }
+    return _DirectVideoView(url: url, autoPlay: autoPlay, startAt: startAt, onPosition: onPosition, onEnded: onEnded);
+  }
 }
 
-class _VideoViewState extends State<VideoView> {
+/// Google Drive: primero intenta el archivo original con el reproductor de Movea
+/// (sin marca de Drive, con avance y reanudación). Si Drive no lo entrega como video
+/// —aviso de virus, archivo grande, límite de visitas—, en web recurre a la vista
+/// previa incrustada de Drive, que a su vez puede fallar si Drive aún no procesó el archivo.
+class _DriveVideoView extends StatefulWidget {
+  const _DriveVideoView({super.key, required this.fileId, required this.autoPlay, required this.startAt, this.onPosition, this.onEnded});
+  final String fileId;
+  final bool autoPlay;
+  final Duration startAt;
+  final ValueChanged<Duration>? onPosition;
+  final VoidCallback? onEnded;
+  @override
+  State<_DriveVideoView> createState() => _DriveVideoViewState();
+}
+
+class _DriveVideoViewState extends State<_DriveVideoView> {
+  bool _useEmbed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_useEmbed) return DrivePlayer(fileId: widget.fileId);
+    return _DirectVideoView(
+      url: driveDirectUrl(widget.fileId),
+      autoPlay: widget.autoPlay,
+      startAt: widget.startAt,
+      onPosition: widget.onPosition,
+      onEnded: widget.onEnded,
+      onLoadFailed: kIsWeb ? () => setState(() => _useEmbed = true) : null,
+    );
+  }
+}
+
+class _DirectVideoView extends StatefulWidget {
+  const _DirectVideoView({
+    required this.url,
+    required this.autoPlay,
+    required this.startAt,
+    this.onPosition,
+    this.onEnded,
+    this.onLoadFailed,
+  });
+  final String url;
+  final bool autoPlay;
+  final Duration startAt;
+  final ValueChanged<Duration>? onPosition;
+  final VoidCallback? onEnded;
+
+  /// Si se indica, se llama cuando el archivo no se puede cargar como video
+  /// (en lugar de mostrar el error), para que quien lo usa ofrezca una alternativa.
+  final VoidCallback? onLoadFailed;
+  @override
+  State<_DirectVideoView> createState() => _VideoViewState();
+}
+
+class _VideoViewState extends State<_DirectVideoView> {
   VideoPlayerController? _ctrl;
   String? _error;
   bool _endedNotified = false;
@@ -39,7 +112,7 @@ class _VideoViewState extends State<VideoView> {
   }
 
   @override
-  void didUpdateWidget(covariant VideoView oldWidget) {
+  void didUpdateWidget(covariant _DirectVideoView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) {
       _disposeCtrl();
@@ -54,16 +127,28 @@ class _VideoViewState extends State<VideoView> {
     _ctrl = ctrl;
     ctrl.addListener(_onTick);
     try {
-      await ctrl.initialize();
+      // Con alternativa disponible no se espera indefinidamente a que Drive responda.
+      final init = ctrl.initialize();
+      await (widget.onLoadFailed == null ? init : init.timeout(const Duration(seconds: 20)));
+    } catch (e) {
       if (!mounted || _ctrl != ctrl) return;
+      final fallback = widget.onLoadFailed;
+      if (fallback != null) {
+        fallback();
+      } else {
+        setState(() => _error = 'No se pudo cargar el video.');
+      }
+      return;
+    }
+    if (!mounted || _ctrl != ctrl) return;
+    try {
       if (widget.startAt > Duration.zero && widget.startAt < ctrl.value.duration) {
         await ctrl.seekTo(widget.startAt);
       }
+      // El navegador puede bloquear la reproducción automática: queda el botón de play.
       if (widget.autoPlay) await ctrl.play();
-      setState(() {});
-    } catch (e) {
-      if (mounted) setState(() => _error = 'No se pudo cargar el video.');
-    }
+    } catch (_) {}
+    if (mounted && _ctrl == ctrl) setState(() {});
   }
 
   void _onTick() {

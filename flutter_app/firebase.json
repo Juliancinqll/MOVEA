@@ -1,1 +1,37 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"movea-server","appId":"1:265724168967:android:032de46810e694b80113a2","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"movea-server","configurations":{"android":"1:265724168967:android:032de46810e694b80113a2","ios":"1:265724168967:ios:0f2a443e6d3b9c000113a2","web":"1:265724168967:web:f677de1859fe5be80113a2"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "movea-server",
+          "appId": "1:265724168967:android:032de46810e694b80113a2",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "movea-server",
+          "configurations": {
+            "android": "1:265724168967:android:032de46810e694b80113a2",
+            "ios": "1:265724168967:ios:0f2a443e6d3b9c000113a2",
+            "web": "1:265724168967:web:f677de1859fe5be80113a2"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "indexes": "firestore.indexes.json",
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8080
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
+}

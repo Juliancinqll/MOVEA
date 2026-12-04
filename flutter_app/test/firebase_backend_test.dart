@@ -1,0 +1,266 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:movea/data/firebase_backend.dart';
+import 'package:movea/models/models.dart';
+import 'package:movea/utils/video_url.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'firebase_auth_backend_test.dart' show FakeAuth, FakeUser;
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late FakeFirebaseFirestore db;
+  late FakeAuth auth;
+  late FirebaseBackend backend;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    db = FakeFirebaseFirestore();
+    auth = FakeAuth()..currentUser = FakeUser('admin', 'admin@example.com');
+    await db.doc('users/admin').set({
+      'email': 'admin@example.com',
+      'display_name': 'Admin',
+      'role': 'admin',
+      'created_at': Timestamp.now()
+    });
+    backend = FirebaseBackend(auth: auth, firestore: db);
+    await backend.init();
+  });
+  tearDown(() async {
+    await backend.dispose();
+    await auth.events.close();
+  });
+
+  test('restores role from Firestore and reacts to role revocation', () async {
+    expect(backend.currentUser?.isAdmin, isTrue);
+    await db.doc('users/admin').update({'role': 'student'});
+    await Future<void>.delayed(Duration.zero);
+    expect(backend.currentUser?.isAdmin, isFalse);
+    expect(
+        (await backend.saveCourse(const Course(id: '', title: 'Denied')))
+            .hasError,
+        isTrue);
+  });
+
+  test('new registrations have an own student profile', () async {
+    await backend.signOut();
+    expect(await backend.signUp('student@example.com', 'password123', 'Ana'),
+        isNull);
+    final profile = await db.doc('users/firebase-student@example.com').get();
+    expect(profile.data()?['role'], 'student');
+    expect(profile.data()?['display_name'], 'Ana');
+    expect(backend.currentUser?.isAdmin, isFalse);
+    expect(backend.manualEnrollment, isTrue);
+  });
+
+  test('seed is repeatable and existing catalog edits are preserved', () async {
+    expect(await backend.importDemoCatalog(), isNull);
+    final courses = await backend.fetchCourses();
+    expect(courses.data.length, 6);
+    expect(courses.data.every((c) => !c.isPublished), isTrue);
+    final id = courses.data.first.id;
+    await db
+        .doc('courses/$id')
+        .update({'title': 'My own title', 'is_published': true});
+    expect(await backend.importDemoCatalog(), isNull);
+    expect(
+        (await db.doc('courses/$id').get()).data()?['title'], 'My own title');
+    final lessons = await db.collection('lessons').get();
+    expect(
+        lessons.docs.every((d) => !d.data().containsKey('video_url')), isTrue);
+    expect((await db.collection('lesson_videos').get()).docs.length,
+        lessons.docs.length);
+  });
+
+  Future<void> createCourse() async {
+    expect(
+        (await backend.saveCourse(const Course(id: 'course', title: 'Ballet')))
+            .hasError,
+        isFalse);
+    expect(
+        (await backend.saveModule(const CourseModule(
+                id: 'module', courseId: 'course', title: 'Start')))
+            .hasError,
+        isFalse);
+    expect(
+        (await backend.saveLesson(const Lesson(
+                id: 'lesson',
+                moduleId: 'module',
+                title: 'Class',
+                videoUrl: 'https://youtu.be/abcdefghijk')))
+            .hasError,
+        isFalse);
+    await db.doc('users/student').set({
+      'email': 'student@example.com',
+      'display_name': 'Student',
+      'role': 'student',
+      'created_at': Timestamp.now()
+    });
+  }
+
+  test(
+      'admin creates separate video records and deletes related catalog atomically',
+      () async {
+    await createCourse();
+    expect(
+        (await db.doc('lessons/lesson').get()).data()!.containsKey('video_url'),
+        isFalse);
+    final detail = await backend.fetchCourseDetail('course');
+    expect(detail.data.$2.first.lessons.first.videoUrl,
+        'https://youtu.be/abcdefghijk');
+    await backend.savePackage(
+        const CoursePackage(id: 'pack', title: 'Pack'), ['course']);
+    expect(await backend.deleteCourse('course'), isNull);
+    expect((await db.doc('courses/course').get()).exists, isFalse);
+    expect((await db.doc('modules/module').get()).exists, isFalse);
+    expect((await db.doc('lessons/lesson').get()).exists, isFalse);
+    expect((await db.doc('lesson_videos/lesson').get()).exists, isFalse);
+    expect(
+        (await db.doc('packages/pack').get()).data()?['course_ids'], isEmpty);
+  });
+
+  test(
+      'manual enrollment controls video access across sessions and can be revoked',
+      () async {
+    await createCourse();
+    expect(await backend.setCourseAccess('student', 'course', true), isNull);
+    await backend.dispose();
+    auth.currentUser = FakeUser('student', 'student@example.com');
+    backend = FirebaseBackend(auth: auth, firestore: db);
+    await backend.init();
+    expect((await backend.fetchEnrolledCourseIds()).data, ['course']);
+    expect(
+        (await backend.fetchCourseDetail('course'))
+            .data
+            .$2
+            .first
+            .lessons
+            .first
+            .videoUrl,
+        isNotNull);
+    expect(await backend.upsertProgress('lesson', true, 42), isNull);
+    expect((await backend.fetchLessonProgress()).data['lesson']?.completed,
+        isTrue);
+    await db.doc('users/student/enrollments/course').update({'active': false});
+    expect((await backend.fetchEnrolledCourseIds()).data, isEmpty);
+    expect(
+        (await backend.fetchCourseDetail('course'))
+            .data
+            .$2
+            .first
+            .lessons
+            .first
+            .videoUrl,
+        isNull);
+    expect(await backend.setCourseAccess('student', 'course', true), isNotNull);
+  });
+
+  test('checkout is simulated: grants access and records the purchase', () async {
+    await createCourse();
+    await db.doc('courses/course').update({'price_cents': 4500});
+    await backend.dispose();
+    auth.currentUser = FakeUser('student', 'student@example.com');
+    backend = FirebaseBackend(auth: auth, firestore: db);
+    await backend.init();
+    await db.doc('users/student/requests/course').set({'status': 'pending'});
+    final result = await backend.checkout([
+      // El precio del carrito se ignora: manda el del catálogo.
+      const CartItem(
+          itemType: 'course', itemId: 'course', title: 'Forged', priceCents: 1)
+    ]);
+    expect(result.hasError, isFalse);
+    expect(result.data.purchaseId, isNotNull);
+    expect(result.data.totalCents, 4500);
+    expect(result.data.enrolledCourseIds, ['course']);
+    expect((await db.doc('users/student/enrollments/course').get()).data()?['active'], isTrue);
+    expect((await db.doc('users/student/requests/course').get()).exists, isFalse);
+    final purchases = (await db.collection('users/student/purchases').get()).docs;
+    expect(purchases.single.data()['total_cents'], 4500);
+    expect((await backend.fetchEnrolledCourseIds()).data, ['course']);
+    // Comprar de nuevo lo mismo no duplica nada.
+    final again = await backend.checkout([
+      const CartItem(itemType: 'course', itemId: 'course', title: 'x', priceCents: 1)
+    ]);
+    expect(again.hasError, isTrue);
+    expect((await db.collection('users/student/purchases').get()).docs, hasLength(1));
+  });
+
+  test('checkout refuses unpublished courses and reactivating revoked access', () async {
+    await createCourse();
+    await backend.saveCourse(const Course(id: 'draft', title: 'Draft', isPublished: false));
+    await backend.dispose();
+    auth.currentUser = FakeUser('student', 'student@example.com');
+    backend = FirebaseBackend(auth: auth, firestore: db);
+    await backend.init();
+    expect(
+        (await backend.checkout([
+          const CartItem(itemType: 'course', itemId: 'draft', title: 'Draft', priceCents: 0)
+        ]))
+            .hasError,
+        isTrue);
+    await db.doc('users/student/enrollments/course').set({'active': false});
+    expect(
+        (await backend.checkout([
+          const CartItem(itemType: 'course', itemId: 'course', title: 'x', priceCents: 0)
+        ]))
+            .hasError,
+        isTrue);
+    expect((await db.doc('users/student/enrollments/course').get()).data()?['active'], isFalse);
+  });
+
+  test('published-only catalog excludes drafts for visitors', () async {
+    await createCourse();
+    await backend.saveCourse(
+        const Course(id: 'draft', title: 'Draft', isPublished: false));
+    await backend.signOut();
+    expect((await backend.fetchCourses()).data.map((c) => c.id), ['course']);
+  });
+
+  test('YouTube URL parsing rejects lookalikes and supports standard variants',
+      () {
+    for (final url in [
+      'https://www.youtube.com/watch?v=abcdefghijk&t=20',
+      'https://youtu.be/abcdefghijk?si=test',
+      'https://www.youtube.com/shorts/abcdefghijk',
+      'https://www.youtube-nocookie.com/embed/abcdefghijk'
+    ]) {
+      expect(youtubeVideoId(url), 'abcdefghijk');
+      expect(validateVideoUrl(url), isNull);
+    }
+    for (final url in [
+      'https://youtube.com.evil.test/watch?v=abcdefghijk',
+      'javascript:alert(1)',
+      'https://youtube.com/watch?v=bad'
+    ]) {
+      expect(youtubeVideoId(url), isNull);
+      expect(validateVideoUrl(url), isNotNull);
+    }
+    expect(validateVideoUrl('https://example.com/lesson.mp4'), isNull);
+  });
+
+  test('Google Drive URL parsing accepts real Drive links and rejects lookalikes', () {
+    const id = '1b6WQGhHxRygVVSCvKlz_abc-123';
+    for (final url in [
+      'https://drive.google.com/file/d/$id/view?usp=sharing',
+      'https://drive.google.com/file/d/$id/preview',
+      'https://drive.google.com/file/u/0/d/$id/view',
+      'https://drive.google.com/open?id=$id',
+      'https://drive.google.com/uc?export=download&id=$id',
+    ]) {
+      expect(driveFileId(url), id, reason: url);
+      expect(validateVideoUrl(url), isNull, reason: url);
+    }
+    for (final url in [
+      'https://drive.google.com.evil.test/file/d/$id/view',
+      'http://drive.google.com/file/d/$id/view',
+      'https://drive.google.com/file/d/short/view',
+      'https://drive.google.com/drive/folders/$id',
+      'https://example.com/file/d/$id/view',
+    ]) {
+      expect(driveFileId(url), isNull, reason: url);
+      expect(validateVideoUrl(url), isNotNull, reason: url);
+    }
+    expect(driveEmbedUrl(id), 'https://drive.google.com/file/d/$id/preview');
+  });
+}

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -31,6 +32,86 @@ class _HoverBuilderState extends State<HoverBuilder> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: widget.builder(context, _hovered),
+      ),
+    );
+  }
+}
+
+/// Tooltip que se dibuja en el Overlay raíz.
+///
+/// El `Tooltip` de Material usa el Overlay más cercano. Dentro de las páginas ese
+/// Overlay es el del navegador anidado del router, que vive dentro de un scroll sin
+/// altura acotada: al pasar el mouse el layout lanza "RenderBox.size accessed beyond
+/// the scope of resize..." y después "Cannot hit test a render box that has never
+/// been laid out" en bucle. El Overlay raíz sí tiene tamaño acotado.
+class MoveaTooltip extends StatefulWidget {
+  const MoveaTooltip({super.key, required this.message, required this.child});
+
+  final String message;
+  final Widget child;
+
+  @override
+  State<MoveaTooltip> createState() => _MoveaTooltipState();
+}
+
+class _MoveaTooltipState extends State<MoveaTooltip> {
+  final _portal = OverlayPortalController();
+  final _link = LayerLink();
+  Timer? _timer;
+
+  void _show() {
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 400), () {
+      if (mounted && !_portal.isShowing) _portal.show();
+    });
+  }
+
+  void _hide() {
+    _timer?.cancel();
+    if (_portal.isShowing) _portal.hide();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      tooltip: widget.message,
+      child: MouseRegion(
+        onEnter: (_) => _show(),
+        onExit: (_) => _hide(),
+        child: CompositedTransformTarget(
+          link: _link,
+          child: OverlayPortal(
+            controller: _portal,
+            overlayLocation: OverlayChildLocation.rootOverlay,
+            overlayChildBuilder: (context) => Align(
+              alignment: Alignment.topLeft,
+              child: CompositedTransformFollower(
+                link: _link,
+                showWhenUnlinked: false,
+                targetAnchor: Alignment.bottomCenter,
+                followerAnchor: Alignment.topCenter,
+                offset: const Offset(0, 8),
+                child: IgnorePointer(
+                  child: Material(
+                    color: AppColors.wine,
+                    borderRadius: BorderRadius.circular(3),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      child: Text(widget.message, style: AppText.sans(size: 11, color: Colors.white)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            child: widget.child,
+          ),
+        ),
       ),
     );
   }
@@ -340,7 +421,7 @@ class CircleIconButton extends StatelessWidget {
         ),
       ),
     );
-    return tooltip == null ? btn : Tooltip(message: tooltip!, child: btn);
+    return tooltip == null ? btn : MoveaTooltip(message: tooltip!, child: btn);
   }
 }
 

@@ -97,7 +97,11 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _openEmailDialog(String currentEmail) async {
     final ok = await showDialog<bool>(context: context, builder: (_) => _ChangeEmailDialog(currentEmail: currentEmail));
-    if (ok == true && mounted) _toast('Correo actualizado');
+    if (ok == true && mounted) {
+      _toast(context.read<AuthController>().emailChangeRequiresVerification
+          ? 'Revisa tu nuevo correo y confirma el cambio. Después vuelve a iniciar sesión.'
+          : 'Correo actualizado');
+    }
   }
 
   Future<void> _openPasswordDialog() async {
@@ -179,21 +183,25 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           Text('Acceso', style: AppText.serif(size: 20, color: AppColors.wine)),
           const SizedBox(height: 16),
+          // Con Google no hay contraseña propia: correo y contraseña los gestiona Google.
           _SettingRow(
             icon: LucideIcons.mail,
             label: 'Correo',
             value: profile.email,
-            action: 'Cambiar',
-            onTap: () => _openEmailDialog(profile.email),
+            action: auth.usesPasswordSignIn ? 'Cambiar' : null,
+            onTap: auth.usesPasswordSignIn ? () => _openEmailDialog(profile.email) : null,
           ),
           const HairLine(),
-          _SettingRow(
-            icon: LucideIcons.lock,
-            label: 'Contraseña',
-            value: '••••••••',
-            action: 'Cambiar',
-            onTap: _openPasswordDialog,
-          ),
+          if (auth.usesPasswordSignIn)
+            _SettingRow(
+              icon: LucideIcons.lock,
+              label: 'Contraseña',
+              value: '••••••••',
+              action: 'Cambiar',
+              onTap: _openPasswordDialog,
+            )
+          else
+            const _SettingRow(icon: LucideIcons.lock, label: 'Acceso', value: 'Cuenta de Google'),
           const HairLine(),
           const SizedBox(height: 16),
           Align(
@@ -215,18 +223,25 @@ class _ProfilePageState extends State<ProfilePage> {
     final purchases = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Historial de compras', style: AppText.display(30, color: AppColors.wine)),
+        Text(!Api.backend.instantCheckout && _purchases.isEmpty ? 'Tus inscripciones' : 'Historial de compras',
+            style: AppText.display(30, color: AppColors.wine)),
         const SizedBox(height: 18),
         if (_loading)
           const Spinner()
-        else if (_purchases.isEmpty)
+        else if (_purchases.isNotEmpty)
+          for (final p in _purchases) _PurchaseRow(purchase: p, titles: _titles)
+        else if (!Api.backend.instantCheckout)
+          EmptyState(
+            title: 'Accesos gestionados por la escuela',
+            message: 'Consulta tus cursos habilitados y solicitudes en Mis cursos. Los pagos se coordinan con administración.',
+            action: MoveaButton(label: 'Mis cursos', onPressed: () => context.go('/my-courses')),
+          )
+        else
           EmptyState(
             title: 'Sin compras todavía',
             message: 'Cuando compres un curso o paquete aparecerá aquí.',
             action: MoveaButton(label: 'Ver catálogo', icon: LucideIcons.arrowRight, onPressed: () => context.go('/catalog')),
-          )
-        else
-          for (final p in _purchases) _PurchaseRow(purchase: p, titles: _titles),
+          ),
       ],
     );
 
@@ -295,12 +310,12 @@ class _RoleChip extends StatelessWidget {
 }
 
 class _SettingRow extends StatelessWidget {
-  const _SettingRow({required this.icon, required this.label, required this.value, required this.action, required this.onTap});
+  const _SettingRow({required this.icon, required this.label, required this.value, this.action, this.onTap});
   final IconData icon;
   final String label;
   final String value;
-  final String action;
-  final VoidCallback onTap;
+  final String? action;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -315,14 +330,16 @@ class _SettingRow extends StatelessWidget {
               Text(value, overflow: TextOverflow.ellipsis, style: AppText.sans(size: 13, color: AppColors.wine)),
             ]),
           ),
-          const SizedBox(width: 10),
-          HoverBuilder(
-            onTap: onTap,
-            builder: (context, hovered) => Text(
-              action,
-              style: AppText.sans(size: 11, color: hovered ? AppColors.wine : AppColors.rose, weight: FontWeight.w600),
+          if (action != null && onTap != null) ...[
+            const SizedBox(width: 10),
+            HoverBuilder(
+              onTap: onTap,
+              builder: (context, hovered) => Text(
+                action!,
+                style: AppText.sans(size: 11, color: hovered ? AppColors.wine : AppColors.rose, weight: FontWeight.w600),
+              ),
             ),
-          ),
+          ],
         ]),
       );
 }

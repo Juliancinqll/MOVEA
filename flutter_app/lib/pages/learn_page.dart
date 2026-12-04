@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/api.dart';
 import '../state/library_controller.dart';
+import '../state/auth_controller.dart';
+import '../state/ui_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/common.dart';
@@ -57,7 +59,7 @@ class _LearnPageState extends State<LearnPage> {
     final (detail, _) = await (Api.fetchCourseDetail(widget.courseId), library.refresh()).wait;
     if (!mounted) return;
     setState(() {
-      _error = detail.error;
+      _error = detail.error ?? library.error;
       _course = detail.data.$1;
       _modules = detail.data.$2;
       _enrolled = library.owns(widget.courseId);
@@ -67,13 +69,14 @@ class _LearnPageState extends State<LearnPage> {
 
   List<Lesson> get _lessons => _modules.expand((m) => m.lessons).toList();
 
-  bool _canWatch(Lesson l) => _enrolled || l.isFreeSample;
+  bool _canWatch(Lesson l) => _enrolled || l.isFreeSample || context.read<AuthController>().isAdmin;
 
   LibraryController get _library => context.read<LibraryController>();
 
   Future<void> _setCompleted(Lesson lesson, bool completed) async {
     final pos = _library.progress[lesson.id]?.positionSeconds ?? 0;
-    await _library.saveProgress(lesson.id, completed: completed, positionSeconds: pos);
+    final error = await _library.saveProgress(lesson.id, completed: completed, positionSeconds: pos);
+    if (mounted && error != null) context.read<UiController>().showToast(error);
   }
 
   void _onPosition(Lesson lesson, Duration position) {
@@ -135,6 +138,7 @@ class _LearnPageState extends State<LearnPage> {
     final player = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (library.error != null) Text(library.error!, style: AppText.sans(size: 12, color: AppColors.rose)),
         AspectRatio(
           aspectRatio: 16 / 9,
           child: canWatch && current.videoUrl != null

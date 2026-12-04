@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
+import '../utils/video_url.dart';
 import '../services/api.dart';
 import '../state/ui_controller.dart';
 import '../theme/app_theme.dart';
@@ -38,6 +39,7 @@ class _AdminCoursePageState extends State<AdminCoursePage> {
   final _duration = TextEditingController();
   String? _instructorId;
   bool _featured = false;
+  bool _published = false;
   int _sortOrder = 0;
 
   List<Instructor> _instructors = [];
@@ -99,6 +101,7 @@ class _AdminCoursePageState extends State<AdminCoursePage> {
         _duration.text = c.durationText ?? '';
         _instructorId = _instructors.any((i) => i.id == c.instructorId) ? c.instructorId : null;
         _featured = c.isFeatured;
+        _published = c.isPublished;
         _sortOrder = c.sortOrder;
       }
     });
@@ -122,6 +125,7 @@ class _AdminCoursePageState extends State<AdminCoursePage> {
       instructorId: _instructorId,
       durationText: _orNull(_duration),
       isFeatured: _featured,
+      isPublished: _published,
       sortOrder: _sortOrder,
     ));
     if (!mounted) return;
@@ -241,7 +245,11 @@ class _AdminCoursePageState extends State<AdminCoursePage> {
             ),
             const SizedBox(height: 14),
             AdminField(label: 'URL de la imagen', controller: _image, hint: 'https://...', validator: validUrl),
-            AdminField(label: 'URL del video de presentación', controller: _sampleVideo, hint: 'https://...mp4', validator: validUrl),
+            AdminField(label: 'Video de presentación (público)', controller: _sampleVideo, hint: 'https://drive.google.com/file/d/.../view', validator: validateVideoUrl),
+            AdminSwitch(
+              label: 'Publicado', help: 'Visible en el catálogo. Desactívalo para guardar como borrador.',
+              value: _published, onChanged: (v) => setState(() => _published = v),
+            ),
             AdminSwitch(
               label: 'Curso destacado',
               help: 'Aparece en la portada (máximo 3 se muestran).',
@@ -543,7 +551,7 @@ class _LessonDialogState extends State<_LessonDialog> {
             hint: '7:30',
             validator: (v) => parseDuration(v) == null ? 'Formato mm:ss, por ejemplo 7:30' : null,
           ),
-          AdminField(label: 'URL del video', controller: _video, hint: 'https://...mp4', validator: validUrl),
+          AdminField(label: 'Enlace de YouTube, Google Drive o video', controller: _video, hint: 'https://drive.google.com/file/d/.../view', validator: validateVideoUrl),
           AdminSwitch(
             label: 'Muestra gratuita',
             help: 'Se puede ver sin comprar el curso.',

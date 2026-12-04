@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/api.dart';
 import '../state/library_controller.dart';
+import '../state/auth_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/course_card.dart';
@@ -31,6 +32,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
   List<_OwnedCourse> _owned = [];
   bool _loading = true;
   String? _error;
+  List<String> _pendingTitles = [];
 
   @override
   void initState() {
@@ -45,10 +47,21 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
     });
     final library = context.read<LibraryController>();
     await library.refresh();
-    final details = await Future.wait(library.enrolled.map(Api.fetchCourseDetail));
+    final courses = await Api.fetchCourses();
+    final availableIds = courses.data.map((c) => c.id).toSet();
+    final details = await Future.wait(library.enrolled.where(availableIds.contains).map(Api.fetchCourseDetail));
+    final uid = mounted ? context.read<AuthController>().profile?.id : null;
+    var pendingTitles = <String>[];
+    String? requestError;
+    if (Api.backend.manualEnrollment && uid != null) {
+      final requests = await Api.backend.fetchAccessRequests(uid);
+      requestError = requests.error ?? courses.error;
+      pendingTitles = courses.data.where((c) => requests.data.contains(c.id)).map((c) => c.title).toList();
+    }
     if (!mounted) return;
     setState(() {
-      _error = details.where((d) => d.hasError && d.data.$1 != null).map((d) => d.error).firstOrNull;
+      _error = library.error ?? courses.error ?? requestError ?? details.where((d) => d.hasError).map((d) => d.error).firstOrNull;
+      _pendingTitles = pendingTitles;
       _owned = [
         for (final d in details)
           if (d.data.$1 != null) _OwnedCourse(d.data.$1!, d.data.$2.expand((m) => m.lessons).toList()),
@@ -87,6 +100,32 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
           const SizedBox(height: 20),
           EmTitle(const [('Mis\n', false), ('cursos.', true)], size: clampVw(context, 41, 5, 66)),
           const SizedBox(height: 44),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextLink(label: 'Actualizar accesos', icon: LucideIcons.refreshCw, onTap: _loading ? null : _load),
+          ),
+          const SizedBox(height: 18),
+          if (_pendingTitles.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(color: AppColors.surface, border: Border.all(color: AppColors.border)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Kicker('Solicitudes pendientes'),
+                const SizedBox(height: 12),
+                Text(
+                  'La escuela coordinará contigo la inscripción. Cuando se habilite, pulsa Actualizar accesos.',
+                  style: AppText.sans(size: 12, color: AppColors.mutedAlt, height: 1.6),
+                ),
+                const SizedBox(height: 10),
+                for (final title in _pendingTitles)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(title, style: AppText.serif(size: 15, color: AppColors.wine)),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 28),
+          ],
           if (_loading)
             const Spinner(label: 'Cargando tus cursos...')
           else if (_error != null)

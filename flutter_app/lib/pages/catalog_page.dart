@@ -116,7 +116,7 @@ class _CatalogPageState extends State<CatalogPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Kicker('Catálogo Móvea'),
+          const Kicker('Catálogo Movea'),
           const SizedBox(height: 20),
           EmTitle(const [('Encuentra tu\n', false), ('próximo curso.', true)], size: clampVw(context, 41, 5, 66)),
           const SizedBox(height: 44),

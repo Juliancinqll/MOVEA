@@ -1,0 +1,155 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner(uid) { return signedIn() && request.auth.uid == uid; }
+    function admin() {
+      return signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    function published(courseId) {
+      return get(/databases/$(database)/documents/courses/$(courseId)).data.is_published == true;
+    }
+    function enrolled(courseId) {
+      return signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/enrollments/$(courseId)).data.active == true;
+    }
+    function shortText(value) { return value is string && value.size() <= 500; }
+    function optionalText(value) { return value == null || (value is string && value.size() <= 10000); }
+    function validProfile(d) {
+      return d.keys().hasOnly(['email', 'display_name', 'role', 'created_at'])
+        && shortText(d.email) && shortText(d.display_name)
+        && d.role in ['student', 'admin'] && d.created_at is timestamp;
+    }
+
+    match /users/{uid} {
+      allow get: if owner(uid) || admin();
+      allow list: if admin();
+      allow create: if owner(uid) && validProfile(request.resource.data)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'student'
+        && request.resource.data.created_at == request.time;
+      // Even an administrator cannot change roles from a client. Bootstrap in console.
+      allow update: if owner(uid) && validProfile(request.resource.data)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'display_name']);
+      allow delete: if false;
+
+      match /enrollments/{courseId} {
+        allow read: if owner(uid) || admin();
+        allow create, update: if admin()
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && exists(/databases/$(database)/documents/courses/$(courseId))
+          && request.resource.data.keys().hasOnly(['active', 'updated_at', 'updated_by'])
+          && request.resource.data.active is bool
+          && request.resource.data.updated_at == request.time
+          && request.resource.data.updated_by == request.auth.uid;
+        // Compra simulada (sin cobro real): la alumna habilita un curso publicado para sí misma.
+        // Solo puede crear; un acceso desactivado por administración no se reactiva.
+        allow create: if owner(uid) && published(courseId)
+          && request.resource.data.keys().hasOnly(['active', 'updated_at', 'updated_by'])
+          && request.resource.data.active == true
+          && request.resource.data.updated_at == request.time
+          && request.resource.data.updated_by == request.auth.uid;
+        allow delete: if admin();
+      }
+      match /requests/{courseId} {
+        allow read: if owner(uid) || admin();
+        allow create, update: if request.resource.data.keys().hasOnly(['status', 'updated_at'])
+          && request.resource.data.updated_at == request.time
+          && ((owner(uid) && published(courseId) && request.resource.data.status == 'pending')
+            || (admin() && request.resource.data.status in ['pending', 'approved', 'rejected']));
+        allow delete: if admin() || owner(uid);
+      }
+      match /progress/{lessonId} {
+        allow read: if owner(uid);
+        allow create, update: if owner(uid)
+          && request.resource.data.keys().hasOnly(['course_id', 'completed', 'position_seconds', 'updated_at'])
+          && request.resource.data.course_id == get(/databases/$(database)/documents/lessons/$(lessonId)).data.course_id
+          && published(request.resource.data.course_id)
+          && (enrolled(request.resource.data.course_id)
+            || get(/databases/$(database)/documents/lessons/$(lessonId)).data.is_free_sample == true)
+          && request.resource.data.completed is bool
+          && request.resource.data.position_seconds is int
+          && request.resource.data.position_seconds >= 0
+          && request.resource.data.position_seconds <= 86400
+          && request.resource.data.updated_at == request.time;
+        allow delete: if owner(uid);
+      }
+      match /purchases/{purchaseId} {
+        allow read: if owner(uid) || admin();
+        // Compra simulada: la alumna registra su propia compra completada. No se edita ni borra.
+        allow create: if owner(uid)
+          && request.resource.data.keys().hasOnly(['total_cents', 'status', 'created_at', 'items'])
+          && request.resource.data.status == 'completed'
+          && request.resource.data.created_at == request.time
+          && request.resource.data.total_cents is int && request.resource.data.total_cents >= 0
+          && request.resource.data.items is list
+          && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 10;
+        allow update, delete: if false;
+      }
+    }
+
+    match /instructors/{id} {
+      allow read: if true;
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['name', 'bio', 'avatar_url'])
+        && shortText(request.resource.data.name)
+        && optionalText(request.resource.data.bio) && optionalText(request.resource.data.avatar_url);
+      allow delete: if admin();
+    }
+    match /courses/{id} {
+      allow read: if admin() || resource.data.is_published == true;
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['title', 'description', 'style', 'level', 'price_cents',
+          'image_url', 'sample_video_url', 'instructor_id', 'duration_text', 'is_featured', 'is_published', 'sort_order'])
+        && shortText(request.resource.data.title)
+        && optionalText(request.resource.data.description)
+        && shortText(request.resource.data.style) && shortText(request.resource.data.level)
+        && request.resource.data.price_cents is int && request.resource.data.price_cents >= 0
+        && request.resource.data.is_published is bool && request.resource.data.is_featured is bool
+        && request.resource.data.sort_order is int
+        && optionalText(request.resource.data.image_url) && optionalText(request.resource.data.sample_video_url)
+        && optionalText(request.resource.data.instructor_id) && optionalText(request.resource.data.duration_text);
+      allow delete: if admin();
+    }
+    match /modules/{id} {
+      allow read: if admin() || published(resource.data.course_id);
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['course_id', 'title', 'sort_order'])
+        && shortText(request.resource.data.course_id) && shortText(request.resource.data.title)
+        && request.resource.data.sort_order is int;
+      allow delete: if admin();
+    }
+    match /lessons/{id} {
+      allow read: if admin() || published(resource.data.course_id);
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['course_id', 'module_id', 'title', 'duration_seconds', 'is_free_sample', 'sort_order'])
+        && shortText(request.resource.data.course_id) && shortText(request.resource.data.module_id)
+        && shortText(request.resource.data.title) && request.resource.data.is_free_sample is bool
+        && request.resource.data.duration_seconds is int && request.resource.data.duration_seconds >= 0
+        && request.resource.data.sort_order is int;
+      allow delete: if admin();
+    }
+    match /lesson_videos/{id} {
+      // Only point reads: downloading the entire paid-video collection is forbidden.
+      allow get: if admin() || (published(get(/databases/$(database)/documents/lessons/$(id)).data.course_id)
+        && (get(/databases/$(database)/documents/lessons/$(id)).data.is_free_sample == true
+          || enrolled(get(/databases/$(database)/documents/lessons/$(id)).data.course_id)));
+      allow list: if admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['course_id', 'video_url'])
+        && shortText(request.resource.data.course_id) && shortText(request.resource.data.video_url);
+      allow delete: if admin();
+    }
+    match /packages/{id} {
+      allow read: if true;
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['title', 'description', 'price_cents', 'image_url', 'course_ids'])
+        && shortText(request.resource.data.title) && optionalText(request.resource.data.description)
+        && optionalText(request.resource.data.image_url)
+        && request.resource.data.price_cents is int && request.resource.data.price_cents >= 0
+        && request.resource.data.course_ids is list && request.resource.data.course_ids.size() <= 50;
+      allow delete: if admin();
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
