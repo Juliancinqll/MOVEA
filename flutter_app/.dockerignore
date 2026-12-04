@@ -1,0 +1,10 @@
+build/
+.dart_tool/
+.idea/
+android/
+ios/
+security_tests/
+test/
+node_modules/
+.git/
+*.md
