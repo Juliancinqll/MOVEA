@@ -3,14 +3,16 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
 
 import '../models/models.dart';
-import '../models/promotions.dart';
 import '../services/api.dart';
+import '../state/promo_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/common.dart';
 import '../widgets/course_card.dart';
+import '../widgets/promo_card.dart';
 import '../widgets/site_shell.dart';
 import '../widgets/states.dart';
 
@@ -912,7 +914,7 @@ class _DashedCirclePainter extends CustomPainter {
 }
 
 // ---------------------------------------------------------------------------
-// Promociones
+// Promociones (textos, colores y precios los edita administración)
 // ---------------------------------------------------------------------------
 
 class _Promotions extends StatelessWidget {
@@ -920,27 +922,14 @@ class _Promotions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<PromoController>().settings;
+    final cards = [settings.freeCard, settings.monthCard].where((c) => c.enabled).toList();
+    if (cards.isEmpty) return const SizedBox.shrink();
     final mobile = Breakpoints.isMobile(context);
-    final free = _PromoCard(
-      background: const Color(0xFFFF4F8B),
-      brandColor: AppColors.heading,
-      titleColor: AppColors.heading,
-      textColor: AppColors.heading,
-      title: 'PRIMERA\nCLASE\nGRATIS',
-      text: 'Elige tu estilo y empieza hoy.',
-      action: 'Elegir mi curso',
-      onTap: () => context.go('/catalog'),
-    );
-    final month = _PromoCard(
-      background: AppColors.heading,
-      brandColor: const Color(0xFFFFC145),
-      titleColor: const Color(0xFFFFC145),
-      textColor: Colors.white,
-      title: 'TU PRIMER\nMES CON\nDESCUENTO',
-      text: 'Suscríbete y baila a tu ritmo por ${formatPrice(Promotions.firstMonthCents)} el primer mes.',
-      action: 'Suscribirme',
-      onTap: () => context.go('/subscription'),
-    );
+    final price = formatPrice(settings.firstMonthCents);
+    final widgets = [
+      for (final c in cards) PromoCard(config: c, firstMonthPrice: price, onTap: () => context.go(c.link)),
+    ];
     return SectionWrap(
       padding: EdgeInsets.only(top: mobile ? 60 : 90, bottom: mobile ? 20 : 30),
       child: Column(
@@ -948,57 +937,17 @@ class _Promotions extends StatelessWidget {
         children: [
           const Kicker('Promociones'),
           const SizedBox(height: 28),
-          if (mobile)
-            Column(children: [free, const SizedBox(height: 16), month])
+          if (mobile || widgets.length == 1)
+            Column(children: [
+              for (var i = 0; i < widgets.length; i++) ...[if (i > 0) const SizedBox(height: 16), widgets[i]],
+            ])
           else
             IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [Expanded(child: free), const SizedBox(width: 20), Expanded(child: month)],
+                children: [Expanded(child: widgets[0]), const SizedBox(width: 20), Expanded(child: widgets[1])],
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PromoCard extends StatelessWidget {
-  const _PromoCard({
-    required this.background,
-    required this.brandColor,
-    required this.titleColor,
-    required this.textColor,
-    required this.title,
-    required this.text,
-    required this.action,
-    required this.onTap,
-  });
-
-  final Color background;
-  final Color brandColor;
-  final Color titleColor;
-  final Color textColor;
-  final String title;
-  final String text;
-  final String action;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(22)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('MOVEA', style: AppText.sans(size: 13, color: brandColor)),
-          const SizedBox(height: 28),
-          Text(title, style: AppText.serif(size: 38, color: titleColor, height: 1.1)),
-          const SizedBox(height: 22),
-          Text(text, style: AppText.sans(size: 15, color: textColor, height: 1.5)),
-          const SizedBox(height: 22),
-          TextLink(label: action, color: textColor, onTap: onTap),
         ],
       ),
     );

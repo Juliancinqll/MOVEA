@@ -99,6 +99,18 @@ void main() {
     expect(sub.paidCents, Promotions.monthlyPlanCents);
   });
 
+  test('promociones configurables: solo admin guarda, la suscripción usa el precio nuevo', () async {
+    await backend.signUp('cfg@movea.dance', 'cfg12345', 'Cfg');
+    final custom = PromoSettings.defaults.copyWith(monthlyPriceCents: 8000, firstMonthPercentOff: 50);
+    expect(await backend.savePromoSettings(custom), isNotNull); // alumna: no puede
+    await backend.signIn('admin@movea.dance', 'admin123');
+    expect(await backend.savePromoSettings(custom), isNull);
+    expect((await backend.fetchPromoSettings()).data.firstMonthCents, 4000);
+    await backend.signIn('alumno@movea.dance', 'alumno123');
+    expect(await backend.subscribe(), isNull);
+    expect((await backend.fetchSubscription()).data!.paidCents, 4000);
+  });
+
   test('progreso de lecciones', () async {
     await backend.signIn('alumno@movea.dance', 'alumno123');
     await backend.upsertProgress('l1', true, 42);

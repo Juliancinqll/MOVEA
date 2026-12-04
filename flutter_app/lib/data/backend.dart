@@ -74,6 +74,12 @@ abstract class Backend {
 
   // ------------------------------------------------------ Promociones
 
+  /// Precios, descuentos y aspecto de las promociones (públicos: los ve cualquier visitante).
+  Future<ApiResult<PromoSettings>> fetchPromoSettings();
+
+  /// Guarda la configuración de promociones (solo administración).
+  Future<String?> savePromoSettings(PromoSettings settings);
+
   /// true si es la primera compra de la alumna: el primer curso sale gratis.
   Future<ApiResult<bool>> isFirstPurchaseEligible();
 

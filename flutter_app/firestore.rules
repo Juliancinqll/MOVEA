@@ -20,7 +20,48 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)/enrollments/$(courseId)).data.active == true
         || subscribed());
     }
-    // Precios en céntimos: deben coincidir con lib/models/promotions.dart.
+    // Precios en céntimos, editables en Administración → Promociones (settings/promotions).
+    // Si el documento aún no existe se usan los valores por defecto de lib/models/promotions.dart.
+    function monthlyPrice() {
+      return exists(/databases/$(database)/documents/settings/promotions)
+        ? get(/databases/$(database)/documents/settings/promotions).data.monthly_price_cents : 4900;
+    }
+    function firstMonthPrice() {
+      return exists(/databases/$(database)/documents/settings/promotions)
+        ? get(/databases/$(database)/documents/settings/promotions).data.first_month_cents : 2450;
+    }
+    function validCardTexts(en, title, text, action, link) {
+      return en is bool
+        && title is string && title.size() > 0 && title.size() <= 120
+        && text is string && text.size() <= 200
+        && action is string && action.size() > 0 && action.size() <= 40
+        && link in ['/catalog', '/subscription'];
+    }
+    function validCardColors(bg, brand, titleColor, textColor) {
+      return bg is string && bg.matches('^#[0-9A-Fa-f]{6}$')
+        && brand is string && brand.matches('^#[0-9A-Fa-f]{6}$')
+        && titleColor is string && titleColor.matches('^#[0-9A-Fa-f]{6}$')
+        && textColor is string && textColor.matches('^#[0-9A-Fa-f]{6}$');
+    }
+    function validPromo(d) {
+      return d.keys().hasOnly(['monthly_price_cents', 'first_month_percent_off', 'first_month_cents', 'first_free_enabled',
+          'card1_enabled', 'card1_title', 'card1_text', 'card1_action', 'card1_link', 'card1_bg', 'card1_brand', 'card1_title_color', 'card1_text_color',
+          'card2_enabled', 'card2_title', 'card2_text', 'card2_action', 'card2_link', 'card2_bg', 'card2_brand', 'card2_title_color', 'card2_text_color',
+          'updated_at', 'updated_by'])
+        && d.monthly_price_cents is int && d.monthly_price_cents >= 100 && d.monthly_price_cents <= 1000000
+        && d.first_month_percent_off is int && d.first_month_percent_off >= 0 && d.first_month_percent_off <= 100
+        && d.first_month_cents is int
+        // first_month_cents == mensualidad * (100 - descuento) / 100, redondeado hacia abajo
+        && d.first_month_cents * 100 <= d.monthly_price_cents * (100 - d.first_month_percent_off)
+        && (d.first_month_cents + 1) * 100 > d.monthly_price_cents * (100 - d.first_month_percent_off)
+        && d.first_free_enabled is bool
+        && validCardTexts(d.card1_enabled, d.card1_title, d.card1_text, d.card1_action, d.card1_link)
+        && validCardColors(d.card1_bg, d.card1_brand, d.card1_title_color, d.card1_text_color)
+        && validCardTexts(d.card2_enabled, d.card2_title, d.card2_text, d.card2_action, d.card2_link)
+        && validCardColors(d.card2_bg, d.card2_brand, d.card2_title_color, d.card2_text_color)
+        && d.updated_at == request.time
+        && d.updated_by == request.auth.uid;
+    }
     function validSubscription(d, price, firstMonth) {
       return d.keys().hasOnly(['status', 'paid_cents', 'first_month_discount', 'current_period_end', 'updated_at'])
         && d.status == 'active'
@@ -97,9 +138,9 @@ service cloud.firestore {
       // crear una vez: el documento no se puede borrar, así que renovar ya cuesta el precio completo.
       match /subscription/{id} {
         allow read: if owner(uid) || admin();
-        allow create: if owner(uid) && id == 'current' && validSubscription(request.resource.data, 2450, true);
+        allow create: if owner(uid) && id == 'current' && validSubscription(request.resource.data, firstMonthPrice(), true);
         allow update: if owner(uid) && id == 'current' && (
-          validSubscription(request.resource.data, 4900, false)
+          validSubscription(request.resource.data, monthlyPrice(), false)
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at'])
               && request.resource.data.status == 'canceled'
               && request.resource.data.updated_at == request.time));
@@ -127,6 +168,13 @@ service cloud.firestore {
           && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 10;
         allow update, delete: if false;
       }
+    }
+
+    match /settings/{id} {
+      // Públicas: la página de inicio y la suscripción las leen visitantes sin sesión.
+      allow read: if true;
+      allow create, update: if admin() && id == 'promotions' && validPromo(request.resource.data);
+      allow delete: if false;
     }
 
     match /instructors/{id} {

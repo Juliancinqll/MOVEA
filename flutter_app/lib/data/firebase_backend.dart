@@ -431,7 +431,8 @@ class FirebaseBackend extends FirebaseAuthBackend {
         final userRef = _db.collection('users').doc(uid);
 
         // Promoción "Primera clase gratis": primer curso de la primera compra.
-        if ((await userRef.collection('purchases').limit(1).get()).docs.isEmpty) {
+        if ((await userRef.collection('purchases').limit(1).get()).docs.isEmpty &&
+            (await _promoSettings()).firstFreeEnabled) {
           final free = purchaseItems.where((i) => i['item_type'] == 'course').firstOrNull;
           if (free != null) {
             total -= (free['price_cents'] as int);
@@ -490,12 +491,41 @@ class FirebaseBackend extends FirebaseAuthBackend {
     }
   }
 
+  DocumentReference<Map<String, dynamic>> get _promoRef => _db.collection('settings').doc('promotions');
+
+  Future<PromoSettings> _promoSettings() async {
+    try {
+      return PromoSettings.fromJson((await _promoRef.get()).data());
+    } catch (_) {
+      return PromoSettings.defaults;
+    }
+  }
+
+  @override
+  Future<ApiResult<PromoSettings>> fetchPromoSettings() async => _read(() async {
+        final doc = await _promoRef.get();
+        return PromoSettings.fromJson(doc.data());
+      }, PromoSettings.defaults);
+
+  @override
+  Future<String?> savePromoSettings(PromoSettings settings) => _write(() async {
+        _requireAdmin();
+        final invalid = settings.validate();
+        if (invalid != null) throw StateError(invalid);
+        await _promoRef.set({
+          ...settings.toJson(),
+          'updated_at': FieldValue.serverTimestamp(),
+          'updated_by': _uid,
+        });
+      });
+
   @override
   Future<ApiResult<bool>> isFirstPurchaseEligible() async {
     if (currentUser == null) return const ApiResult(false);
-    return _read(
-        () async => (await _db.collection('users').doc(_uid).collection('purchases').limit(1).get()).docs.isEmpty,
-        false);
+    return _read(() async {
+      if (!(await _promoSettings()).firstFreeEnabled) return false;
+      return (await _db.collection('users').doc(_uid).collection('purchases').limit(1).get()).docs.isEmpty;
+    }, false);
   }
 
   @override
@@ -511,9 +541,10 @@ class FirebaseBackend extends FirebaseAuthBackend {
           throw StateError('Ya tienes una suscripción activa.');
         }
         final first = current == null;
+        final promo = await _promoSettings();
         await _subscriptionRef.set({
           'status': 'active',
-          'paid_cents': first ? Promotions.firstMonthCents : Promotions.monthlyPlanCents,
+          'paid_cents': first ? promo.firstMonthCents : promo.monthlyPriceCents,
           'first_month_discount': first,
           'current_period_end':
               Timestamp.fromDate(DateTime.now().add(const Duration(days: Promotions.periodDays))),

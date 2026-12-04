@@ -67,6 +67,7 @@ class LocalBackend implements Backend {
   static String _progressKey(String uid) => 'movea_progress_$uid';
   static String _purchasesKey(String uid) => 'movea_purchases_$uid';
   static String _subscriptionKey(String uid) => 'movea_subscription_$uid';
+  static const _promoKey = 'movea_promo_settings';
 
   static const _demoStudentId = 'demo-student';
   static const _demoBallet = '00000000-0000-0000-0000-000000000011';
@@ -421,7 +422,7 @@ class LocalBackend implements Backend {
     if (uid == null) return const ApiResult(CheckoutResult(), 'Not authenticated');
     final d = await _data();
     final owned = _readEnrollments(uid).toSet();
-    final firstFree = _readPurchases(uid).isEmpty;
+    final firstFree = _readPurchases(uid).isEmpty && _readPromo().firstFreeEnabled;
     final links = _table(d, 'package_courses');
     final newCourseIds = <String>[];
     final purchaseItems = <Map<String, dynamic>>[];
@@ -499,11 +500,32 @@ class LocalBackend implements Backend {
 
   // ------------------------------------------------------- Promociones
 
+  PromoSettings _readPromo() {
+    final raw = _prefs.getString(_promoKey);
+    if (raw == null) return PromoSettings.defaults;
+    try {
+      return PromoSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return PromoSettings.defaults;
+    }
+  }
+
+  @override
+  Future<ApiResult<PromoSettings>> fetchPromoSettings() async => ApiResult(_readPromo());
+
+  @override
+  Future<String?> savePromoSettings(PromoSettings settings) async {
+    final err = _adminError() ?? settings.validate();
+    if (err != null) return err;
+    await _prefs.setString(_promoKey, jsonEncode(settings.toJson()));
+    return null;
+  }
+
   @override
   Future<ApiResult<bool>> isFirstPurchaseEligible() async {
     final uid = _uid;
     if (uid == null) return const ApiResult(false);
-    return ApiResult(_readPurchases(uid).isEmpty);
+    return ApiResult(_readPurchases(uid).isEmpty && _readPromo().firstFreeEnabled);
   }
 
   Subscription? _readSubscription(String uid) {
@@ -536,7 +558,7 @@ class LocalBackend implements Backend {
       jsonEncode({
         'status': 'active',
         'current_period_end': DateTime.now().add(const Duration(days: Promotions.periodDays)).toIso8601String(),
-        'paid_cents': first ? Promotions.firstMonthCents : Promotions.monthlyPlanCents,
+        'paid_cents': first ? _readPromo().firstMonthCents : _readPromo().monthlyPriceCents,
         'first_month_discount': first,
       }),
     );

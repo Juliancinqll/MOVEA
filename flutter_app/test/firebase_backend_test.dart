@@ -266,6 +266,56 @@ void main() {
     expect(await backend.setSubscriptionAccess('nadie', true), isNotNull);
   });
 
+  test('promo settings: defaults, admin saves, visitors read, validation, prices follow', () async {
+    expect((await backend.fetchPromoSettings()).data.monthlyPriceCents, Promotions.monthlyPlanCents); // sin guardar
+    final custom = PromoSettings.defaults.copyWith(
+      monthlyPriceCents: 6000,
+      firstMonthPercentOff: 25,
+      monthCard: PromoSettings.defaults.monthCard.copyWith(title: 'OFERTA\nDE VERANO', background: '#112233', enabled: false),
+    );
+    expect(custom.firstMonthCents, 4500);
+    expect(await backend.savePromoSettings(custom), isNull);
+    final doc = (await db.doc('settings/promotions').get()).data()!;
+    expect(doc['first_month_cents'], 4500);
+    expect(doc['updated_by'], 'admin');
+    final read = (await backend.fetchPromoSettings()).data;
+    expect(read.monthCard.title, 'OFERTA\nDE VERANO');
+    expect(read.monthCard.enabled, isFalse);
+    expect(read.freeCard.title, PromoSettings.defaults.freeCard.title);
+
+    // Validación: colores, enlace, precio, porcentaje.
+    expect(await backend.savePromoSettings(custom.copyWith(firstMonthPercentOff: 101)), isNotNull);
+    expect(await backend.savePromoSettings(custom.copyWith(monthlyPriceCents: 5)), isNotNull);
+    expect(await backend.savePromoSettings(custom.copyWith(freeCard: custom.freeCard.copyWith(background: 'rojo'))), isNotNull);
+    expect(await backend.savePromoSettings(custom.copyWith(freeCard: custom.freeCard.copyWith(link: 'https://x.com'))), isNotNull);
+    expect((await backend.fetchPromoSettings()).data.monthlyPriceCents, 6000); // no se pisó
+
+    // Una alumna ve los valores y la suscripción cobra los precios nuevos.
+    await backend.dispose();
+    auth.currentUser = FakeUser('student', 'student@example.com');
+    backend = FirebaseBackend(auth: auth, firestore: db);
+    await backend.init();
+    expect((await backend.fetchPromoSettings()).data.monthlyPriceCents, 6000);
+    expect(await backend.savePromoSettings(custom), isNotNull); // no admin
+    expect(await backend.subscribe(), isNull);
+    expect((await backend.fetchSubscription()).data!.paidCents, 4500);
+  });
+
+  test('promo settings: turning off the free first course', () async {
+    await createCourse();
+    await db.doc('courses/course').update({'price_cents': 4500});
+    expect(await backend.savePromoSettings(PromoSettings.defaults.copyWith(firstFreeEnabled: false)), isNull);
+    await backend.dispose();
+    auth.currentUser = FakeUser('student', 'student@example.com');
+    backend = FirebaseBackend(auth: auth, firestore: db);
+    await backend.init();
+    expect((await backend.isFirstPurchaseEligible()).data, isFalse);
+    final r = await backend.checkout([
+      const CartItem(itemType: 'course', itemId: 'course', title: 'x', priceCents: 1),
+    ]);
+    expect(r.data.totalCents, 4500); // se cobra completo
+  });
+
   test('admin payments: students cannot use them', () async {
     await backend.dispose();
     auth.currentUser = FakeUser('student', 'student@example.com');

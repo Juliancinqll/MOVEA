@@ -3,10 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
-import '../models/promotions.dart';
 import '../services/api.dart';
 import '../state/auth_controller.dart';
 import '../state/library_controller.dart';
+import '../state/promo_controller.dart';
 import '../state/ui_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
@@ -54,10 +54,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
     final library = context.watch<LibraryController>();
+    final promo = context.watch<PromoController>().settings;
     final sub = library.subscription;
     final active = sub != null && sub.isActive;
     final firstTime = sub == null;
-    final price = firstTime ? Promotions.firstMonthCents : Promotions.monthlyPlanCents;
+    final discounted = firstTime && promo.firstMonthPercentOff > 0;
+    final price = firstTime ? promo.firstMonthCents : promo.monthlyPriceCents;
 
     return SectionWrap(
       padding: const EdgeInsets.only(top: 50, bottom: 100),
@@ -76,12 +78,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (firstTime && !active)
+                  if (discounted && !active)
                     Container(
                       margin: const EdgeInsets.only(bottom: 16),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       color: AppColors.cardRose,
-                      child: Text('${Promotions.firstMonthPercentOff}% DE DESCUENTO EN TU PRIMER MES',
+                      child: Text('${promo.firstMonthPercentOff}% DE DESCUENTO EN TU PRIMER MES',
                           style: AppText.sans(size: 10, color: AppColors.rose)),
                     ),
                   Wrap(
@@ -91,15 +93,15 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       Text(formatPrice(price), style: AppText.serif(size: 44, color: AppColors.wine)),
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(firstTime ? 'el primer mes' : 'al mes',
+                        child: Text(discounted ? 'el primer mes' : 'al mes',
                             style: AppText.sans(size: 13, color: AppColors.mutedSoft)),
                       ),
                     ],
                   ),
-                  if (firstTime)
+                  if (discounted)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text('Luego ${formatPrice(Promotions.monthlyPlanCents)} al mes',
+                      child: Text('Luego ${formatPrice(promo.monthlyPriceCents)} al mes',
                           style: AppText.sans(size: 13, color: AppColors.muted)),
                     ),
                   const SizedBox(height: 24),
@@ -123,7 +125,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     const SizedBox(height: 16),
                     if (sub.canceled)
                       MoveaButton(
-                        label: 'Reactivar por ${formatPrice(Promotions.monthlyPlanCents)}',
+                        label: 'Reactivar por ${formatPrice(promo.monthlyPriceCents)}',
                         variant: MoveaButtonVariant.dark,
                         loading: _busy,
                         onPressed: () => _run(Api.subscribe, 'Suscripción reactivada.'),

@@ -11,6 +11,7 @@ import 'services/firebase_runtime.dart';
 import 'state/auth_controller.dart';
 import 'state/cart_controller.dart';
 import 'state/library_controller.dart';
+import 'state/promo_controller.dart';
 import 'state/ui_controller.dart';
 import 'theme/app_theme.dart';
 import 'widgets/common.dart';
@@ -62,6 +63,7 @@ List<SingleChildWidget> appProviders(Backend backend, CartController cart) => [
       ChangeNotifierProvider(create: (ctx) => LibraryController(ctx.read<AuthController>())),
       ChangeNotifierProvider.value(value: cart),
       ChangeNotifierProvider(create: (_) => UiController()),
+      ChangeNotifierProvider(create: (_) => PromoController()..load()),
     ];
 
 class MoveaApp extends StatefulWidget {

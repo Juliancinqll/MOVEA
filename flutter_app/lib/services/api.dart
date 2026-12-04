@@ -29,6 +29,8 @@ class Api {
   static Future<ApiResult<List<Purchase>>> fetchPurchases() => backend.fetchPurchases();
 
   // Promociones
+  static Future<ApiResult<PromoSettings>> fetchPromoSettings() => backend.fetchPromoSettings();
+  static Future<String?> savePromoSettings(PromoSettings s) => backend.savePromoSettings(s);
   static Future<ApiResult<bool>> isFirstPurchaseEligible() => backend.isFirstPurchaseEligible();
   static Future<ApiResult<Subscription?>> fetchSubscription() => backend.fetchSubscription();
   static Future<String?> subscribe() => backend.subscribe();

@@ -13,6 +13,7 @@ import '../utils/format.dart';
 import '../widgets/admin_forms.dart';
 import '../widgets/admin_access_panel.dart';
 import '../widgets/admin_payments_panel.dart';
+import '../widgets/admin_promotions_panel.dart';
 import '../widgets/common.dart';
 import '../widgets/states.dart';
 
@@ -163,6 +164,7 @@ class _AdminPageState extends State<AdminPage> {
               'Paquetes (${_packages.length})',
               if (Api.backend.manualEnrollment) 'Alumnos y accesos',
               if (Api.backend.manualEnrollment) 'Pagos',
+              'Promociones',
             ],
             selected: _tab,
             onSelect: (i) => setState(() => _tab = i),
@@ -182,8 +184,9 @@ class _AdminPageState extends State<AdminPage> {
                 onTap: _importing ? null : _importCatalog,
               ),
             ),
-          if (_tab == 3) const AdminAccessPanel()
-          else if (_tab == 4) const AdminPaymentsPanel()
+          if (_tab == 3 && Api.backend.manualEnrollment) const AdminAccessPanel()
+          else if (_tab == 4 && Api.backend.manualEnrollment) const AdminPaymentsPanel()
+          else if (_tab == (Api.backend.manualEnrollment ? 5 : 3)) const AdminPromotionsPanel()
           else
           if (_loading)
             const Spinner(label: 'Cargando contenido...')
