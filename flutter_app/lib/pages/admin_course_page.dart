@@ -13,6 +13,7 @@ import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/admin_forms.dart';
 import '../widgets/common.dart';
+import '../widgets/drive_upload_button.dart';
 import '../widgets/states.dart';
 
 /// Crear / editar un curso y gestionar su temario (módulos → clases).
@@ -552,6 +553,7 @@ class _LessonDialogState extends State<_LessonDialog> {
             validator: (v) => parseDuration(v) == null ? 'Formato mm:ss, por ejemplo 7:30' : null,
           ),
           AdminField(label: 'Enlace de YouTube, Google Drive o video', controller: _video, hint: 'https://drive.google.com/file/d/.../view', validator: validateVideoUrl),
+          DriveUploadButton(onUploaded: (url) => setState(() => _video.text = url)),
           AdminSwitch(
             label: 'Muestra gratuita',
             help: 'Se puede ver sin comprar el curso.',
