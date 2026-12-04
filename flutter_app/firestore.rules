@@ -103,6 +103,16 @@ service cloud.firestore {
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at'])
               && request.resource.data.status == 'canceled'
               && request.resource.data.updated_at == request.time));
+        // Administración activa (30 días, sin cobro) o corta la suscripción de un alumno.
+        allow create, update: if admin() && id == 'current'
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && request.resource.data.keys().hasOnly(['status', 'paid_cents', 'first_month_discount', 'current_period_end', 'updated_at', 'updated_by'])
+          && request.resource.data.status in ['active', 'canceled']
+          && request.resource.data.paid_cents is int && request.resource.data.paid_cents >= 0
+          && request.resource.data.first_month_discount is bool
+          && request.resource.data.current_period_end is timestamp
+          && request.resource.data.updated_at == request.time
+          && request.resource.data.updated_by == request.auth.uid;
         allow delete: if false;
       }
       match /purchases/{purchaseId} {

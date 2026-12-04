@@ -39,6 +39,20 @@ class Subscription {
   bool get canceled => status == 'canceled';
 }
 
+/// Compra de un alumno, para el panel de administración.
+class StudentPurchase {
+  final Profile student;
+  final Purchase purchase;
+  const StudentPurchase(this.student, this.purchase);
+}
+
+/// Estado de suscripción de un alumno (null = nunca se suscribió), para administración.
+class StudentSubscription {
+  final Profile student;
+  final Subscription? subscription;
+  const StudentSubscription(this.student, this.subscription);
+}
+
 /// Resultado de aplicar "Primera clase gratis" a un carrito.
 class CartPricing {
   final int subtotalCents;

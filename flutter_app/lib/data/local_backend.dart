@@ -52,6 +52,12 @@ class LocalBackend implements Backend {
   Future<String?> setCourseAccess(String uid, String courseId, bool active) async => 'Disponible con Firestore';
   @override
   Future<String?> importDemoCatalog() async => 'Disponible con Firestore';
+  @override
+  Future<ApiResult<List<StudentPurchase>>> fetchAllPurchases() async => const ApiResult([]);
+  @override
+  Future<ApiResult<List<StudentSubscription>>> fetchAllSubscriptions() async => const ApiResult([]);
+  @override
+  Future<String?> setSubscriptionAccess(String uid, bool active) async => 'Disponible con Firestore';
 
   static const _usersKey = 'movea_users';
   static const _sessionKey = 'movea_session';

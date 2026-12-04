@@ -231,6 +231,51 @@ void main() {
     expect(sub.paidCents, Promotions.monthlyPlanCents);
   });
 
+  test('admin payments: list purchases and subscriptions, activate and cancel', () async {
+    for (final id in ['ana', 'luis']) {
+      await db.doc('users/$id').set({
+        'email': '$id@example.com', 'display_name': id, 'role': 'student', 'created_at': Timestamp.now()});
+    }
+    await db.doc('users/ana/purchases/p1').set({
+      'total_cents': 1900, 'status': 'completed', 'created_at': Timestamp.now(),
+      'items': [{'item_type': 'course', 'course_id': 'c', 'price_cents': 1900}]});
+    await db.doc('users/luis/purchases/p2').set({
+      'total_cents': 0, 'status': 'completed', 'created_at': Timestamp.fromDate(DateTime(2020)),
+      'items': [{'item_type': 'course', 'course_id': 'c', 'price_cents': 0, 'promo': 'first_free'}]});
+
+    final purchases = (await backend.fetchAllPurchases()).data;
+    expect(purchases.map((p) => p.student.email), ['ana@example.com', 'luis@example.com']); // más reciente primero
+    expect(purchases.first.purchase.totalCents, 1900);
+
+    var subs = (await backend.fetchAllSubscriptions()).data;
+    expect(subs.firstWhere((r) => r.student.id == 'ana').subscription, isNull);
+
+    expect(await backend.setSubscriptionAccess('ana', true), isNull);
+    subs = (await backend.fetchAllSubscriptions()).data;
+    final ana = subs.firstWhere((r) => r.student.id == 'ana').subscription!;
+    expect(ana.isActive, isTrue);
+    expect(ana.canceled, isFalse);
+    expect(ana.paidCents, 0);
+    expect((await db.doc('users/ana/subscription/current').get()).data()?['updated_by'], 'admin');
+
+    expect(await backend.setSubscriptionAccess('ana', false), isNull);
+    final canceled = (await backend.fetchAllSubscriptions()).data.firstWhere((r) => r.student.id == 'ana').subscription!;
+    expect(canceled.canceled, isTrue);
+    expect(canceled.isActive, isFalse); // el admin corta el acceso al instante
+
+    expect(await backend.setSubscriptionAccess('nadie', true), isNotNull);
+  });
+
+  test('admin payments: students cannot use them', () async {
+    await backend.dispose();
+    auth.currentUser = FakeUser('student', 'student@example.com');
+    backend = FirebaseBackend(auth: auth, firestore: db);
+    await backend.init();
+    expect((await backend.fetchAllPurchases()).hasError, isTrue);
+    expect((await backend.fetchAllSubscriptions()).hasError, isTrue);
+    expect(await backend.setSubscriptionAccess('student', true), isNotNull);
+  });
+
   test('checkout refuses unpublished courses and reactivating revoked access', () async {
     await createCourse();
     await backend.saveCourse(const Course(id: 'draft', title: 'Draft', isPublished: false));

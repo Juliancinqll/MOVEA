@@ -86,6 +86,17 @@ abstract class Backend {
   /// Cancela la renovación; el acceso sigue hasta que termine el periodo pagado.
   Future<String?> cancelSubscription();
 
+  // ------------------------------------------- Pagos (solo admin)
+
+  /// Todas las compras de todos los alumnos, de la más reciente a la más antigua.
+  Future<ApiResult<List<StudentPurchase>>> fetchAllPurchases();
+
+  /// Cada alumno con su suscripción (o null si no tiene).
+  Future<ApiResult<List<StudentSubscription>>> fetchAllSubscriptions();
+
+  /// Activa (30 días, sin cobro) o cancela al instante la suscripción de un alumno.
+  Future<String?> setSubscriptionAccess(String uid, bool active);
+
   // ------------------------------------------- Administración (solo admin)
   // Un id vacío ('') en save* significa "crear nuevo". Devuelven el id guardado.
 

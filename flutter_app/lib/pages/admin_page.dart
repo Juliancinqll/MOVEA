@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/admin_forms.dart';
 import '../widgets/admin_access_panel.dart';
+import '../widgets/admin_payments_panel.dart';
 import '../widgets/common.dart';
 import '../widgets/states.dart';
 
@@ -161,6 +162,7 @@ class _AdminPageState extends State<AdminPage> {
               'Instructoras (${_instructors.length})',
               'Paquetes (${_packages.length})',
               if (Api.backend.manualEnrollment) 'Alumnos y accesos',
+              if (Api.backend.manualEnrollment) 'Pagos',
             ],
             selected: _tab,
             onSelect: (i) => setState(() => _tab = i),
@@ -181,6 +183,7 @@ class _AdminPageState extends State<AdminPage> {
               ),
             ),
           if (_tab == 3) const AdminAccessPanel()
+          else if (_tab == 4) const AdminPaymentsPanel()
           else
           if (_loading)
             const Spinner(label: 'Cargando contenido...')

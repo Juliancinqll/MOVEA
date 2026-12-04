@@ -529,6 +529,68 @@ class FirebaseBackend extends FirebaseAuthBackend {
         await _subscriptionRef.update({'status': 'canceled', 'updated_at': FieldValue.serverTimestamp()});
       });
 
+  // ------------------------------------------------------ Pagos (admin)
+
+  Purchase _toPurchase(QueryDocumentSnapshot<Map<String, dynamic>> d) {
+    final data = d.data();
+    final created = data['created_at'];
+    return Purchase(
+      id: d.id,
+      totalCents: (data['total_cents'] as num?)?.toInt() ?? 0,
+      status: (data['status'] as String?) ?? 'completed',
+      createdAt: created is Timestamp ? created.toDate() : DateTime.now(),
+      items: [
+        for (final item in (data['items'] as List? ?? []))
+          PurchaseItem.fromJson(Map<String, dynamic>.from(item as Map)),
+      ],
+    );
+  }
+
+  @override
+  Future<ApiResult<List<StudentPurchase>>> fetchAllPurchases() => _read(() async {
+        _requireAdmin();
+        final students = (await _db.collection('users').get()).docs.map((d) => Profile.fromJson(_json(d)));
+        final lists = await Future.wait(students.map((s) async => [
+              for (final d in (await _db.collection('users').doc(s.id).collection('purchases').get()).docs)
+                StudentPurchase(s, _toPurchase(d)),
+            ]));
+        return lists.expand((l) => l).toList()
+          ..sort((a, b) => b.purchase.createdAt.compareTo(a.purchase.createdAt));
+      }, []);
+
+  @override
+  Future<ApiResult<List<StudentSubscription>>> fetchAllSubscriptions() => _read(() async {
+        _requireAdmin();
+        // Las administradoras ya tienen acceso a todo: no se listan.
+        final students =
+            (await _db.collection('users').get()).docs.map((d) => Profile.fromJson(_json(d))).where((p) => !p.isAdmin);
+        final all = await Future.wait(students.map((s) async => StudentSubscription(
+              s,
+              _toSubscription(await _db.collection('users').doc(s.id).collection('subscription').doc('current').get()),
+            )));
+        return all..sort((a, b) => a.student.email.compareTo(b.student.email));
+      }, []);
+
+  @override
+  Future<String?> setSubscriptionAccess(String uid, bool active) => _write(() async {
+        _requireAdmin();
+        final userRef = _db.collection('users').doc(uid);
+        if (!(await userRef.get()).exists) throw StateError('Alumno no encontrado.');
+        final ref = userRef.collection('subscription').doc('current');
+        final current = _toSubscription(await ref.get());
+        final now = DateTime.now();
+        await ref.set({
+          'status': active ? 'active' : 'canceled',
+          'paid_cents': active ? 0 : (current?.paidCents ?? 0),
+          'first_month_discount': current?.firstMonthDiscount ?? false,
+          // Cancelar desde administración corta el acceso ahora mismo.
+          'current_period_end':
+              Timestamp.fromDate(active ? now.add(const Duration(days: Promotions.periodDays)) : now),
+          'updated_at': FieldValue.serverTimestamp(),
+          'updated_by': _uid,
+        });
+      });
+
   /// Compras simuladas registradas al pagar.
   @override
   Future<ApiResult<List<Purchase>>> fetchPurchases() async {

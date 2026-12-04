@@ -34,6 +34,11 @@ class Api {
   static Future<String?> subscribe() => backend.subscribe();
   static Future<String?> cancelSubscription() => backend.cancelSubscription();
 
+  // Pagos (admin)
+  static Future<ApiResult<List<StudentPurchase>>> fetchAllPurchases() => backend.fetchAllPurchases();
+  static Future<ApiResult<List<StudentSubscription>>> fetchAllSubscriptions() => backend.fetchAllSubscriptions();
+  static Future<String?> setSubscriptionAccess(String uid, bool active) => backend.setSubscriptionAccess(uid, active);
+
   // Perfil
   static Future<String?> updateProfile({String? displayName, Uint8List? avatarBytes, bool removeAvatar = false}) =>
       backend.updateProfile(displayName: displayName, avatarBytes: avatarBytes, removeAvatar: removeAvatar);
