@@ -297,24 +297,26 @@ class _Navbar extends StatelessWidget {
           const Spacer(),
           if (!compact) ...[
             _NavLink('Inicio', active: _isActive(location, 'home'), onTap: () => onGo('/')),
-            const SizedBox(width: 33),
+            const SizedBox(width: 26),
             _NavLink('Catálogo', active: _isActive(location, 'catalog'), onTap: () => onGo('/catalog')),
-            const SizedBox(width: 33),
+            const SizedBox(width: 26),
+            _NavLink('Tienda', active: _isActive(location, 'shop'), onTap: () => onGo('/shop')),
+            const SizedBox(width: 26),
             _NavLink('Suscripción', active: _isActive(location, 'subscription'), onTap: () => onGo('/subscription')),
             if (profile != null) ...[
-              const SizedBox(width: 33),
+              const SizedBox(width: 26),
               _NavLink('Mis cursos', active: _isActive(location, 'my-courses'), onTap: () => onGo('/my-courses')),
             ],
             if (auth.isAdmin) ...[
-              const SizedBox(width: 33),
+              const SizedBox(width: 26),
               _NavLink('Administración', active: _isActive(location, 'admin'), onTap: () => onGo('/admin')),
             ],
-            const SizedBox(width: 33),
+            const SizedBox(width: 26),
             _NavCta(
               label: profile == null ? 'Ingresar' : 'Mi perfil',
               onTap: () => onGo(profile == null ? '/auth' : '/profile'),
             ),
-            const SizedBox(width: 33),
+            const SizedBox(width: 26),
           ],
           // .header-tools
           _ToolButton(icon: LucideIcons.search, tooltip: 'Buscar', onTap: onToggleSearch),
@@ -520,6 +522,8 @@ class _MobileMenu extends StatelessWidget {
           _NavLink('Inicio', active: _isActive(location, 'home'), onTap: () => onGo('/')),
           const SizedBox(height: 20),
           _NavLink('Catálogo', active: _isActive(location, 'catalog'), onTap: () => onGo('/catalog')),
+          const SizedBox(height: 20),
+          _NavLink('Tienda', active: _isActive(location, 'shop'), onTap: () => onGo('/shop')),
           const SizedBox(height: 20),
           _NavLink('Suscripción', active: _isActive(location, 'subscription'), onTap: () => onGo('/subscription')),
           if (profile != null) ...[

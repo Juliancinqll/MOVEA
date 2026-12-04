@@ -16,7 +16,6 @@ class DriveUploader {
 
   static const _clientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
   static const _apiKey = String.fromEnvironment('GOOGLE_API_KEY');
-  static const _accept = 'video/*';
 
   static JSObject? get _drive => globalContext.getProperty<JSObject?>('moveaDrive'.toJS);
 
@@ -59,13 +58,13 @@ class DriveUploader {
 
   /// Abre el selector de archivos y sube el video. Devuelve el id del archivo
   /// en Drive, o null si no se eligió nada. Llamar desde un clic.
-  static Future<String?> pickAndUpload(void Function(double progress) onProgress) async {
+  static Future<String?> pickAndUpload(void Function(double progress) onProgress, {String accept = 'video/*'}) async {
     if (!connected) throw DriveUploadException('Conecta Google Drive primero.');
     try {
       final id = await _drive!
           .callMethod<JSPromise<JSString?>>(
             'pickAndUpload'.toJS,
-            _accept.toJS,
+            accept.toJS,
             ((JSNumber p) => onProgress(p.toDartDouble)).toJS,
           )
           .toDart;

@@ -378,13 +378,21 @@ class _PurchaseRow extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(left: 32, top: 4),
               child: Row(children: [
-                Icon(item.itemType == 'package' ? LucideIcons.package : LucideIcons.playCircle,
-                    size: 13, color: AppColors.mutedSoft),
+                Icon(
+                    item.itemType == 'package'
+                        ? LucideIcons.package
+                        : (item.itemType == 'product' ? LucideIcons.shirt : LucideIcons.playCircle),
+                    size: 13,
+                    color: AppColors.mutedSoft),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    titles[item.courseId ?? item.packageId] ??
-                        (item.itemType == 'package' ? 'Paquete eliminado' : 'Curso eliminado'),
+                    item.itemType == 'product'
+                        ? '${item.name ?? 'Producto'}'
+                            '${item.variant != null && item.variant != Product.singleSize ? ' · Talla ${item.variant}' : ''}'
+                            ' · x${item.quantity}'
+                        : titles[item.courseId ?? item.packageId] ??
+                            (item.itemType == 'package' ? 'Paquete eliminado' : 'Curso eliminado'),
                     style: AppText.sans(size: 12, color: AppColors.navLink),
                   ),
                 ),

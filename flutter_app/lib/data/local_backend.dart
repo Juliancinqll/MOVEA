@@ -68,6 +68,7 @@ class LocalBackend implements Backend {
   static String _purchasesKey(String uid) => 'movea_purchases_$uid';
   static String _subscriptionKey(String uid) => 'movea_subscription_$uid';
   static const _promoKey = 'movea_promo_settings';
+  static const _productsKey = 'movea_products';
 
   static const _demoStudentId = 'demo-student';
   static const _demoBallet = '00000000-0000-0000-0000-000000000011';
@@ -417,18 +418,43 @@ class LocalBackend implements Backend {
   /// Misma lógica que tenía la función SQL `checkout()`: salta cursos ya
   /// comprados y paquetes cuyos cursos ya tiene todos (evita duplicados).
   @override
-  Future<ApiResult<CheckoutResult>> checkout(List<CartItem> items) async {
+  Future<ApiResult<CheckoutResult>> checkout(List<CartItem> items, {ShippingInfo? shipping}) async {
     final uid = _uid;
     if (uid == null) return const ApiResult(CheckoutResult(), 'Not authenticated');
     final d = await _data();
     final owned = _readEnrollments(uid).toSet();
-    final firstFree = _readPurchases(uid).isEmpty && _readPromo().firstFreeEnabled;
+    final firstFree = !_hasCoursePurchase(uid) && _readPromo().firstFreeEnabled;
     final links = _table(d, 'package_courses');
     final newCourseIds = <String>[];
     final purchaseItems = <Map<String, dynamic>>[];
+    final products = _readProducts();
+    final stockCuts = <(String, String, int)>[]; // producto, talla, unidades
     var total = 0;
 
     for (final item in items) {
+      if (item.itemType == 'product') {
+        final p = products.where((p) => p.id == item.itemId && p.isPublished).firstOrNull;
+        if (p == null) return const ApiResult(CheckoutResult(), 'Uno de los productos ya no está disponible.');
+        final variant = item.variant ?? Product.singleSize;
+        if (!p.variants.contains(variant)) return ApiResult(const CheckoutResult(), 'La talla $variant de "${p.name}" ya no existe.');
+        if (item.quantity < 1 || item.quantity > 10) return const ApiResult(CheckoutResult(), 'Cantidad no válida.');
+        final have = p.stockOf(variant);
+        if (have < item.quantity) {
+          return ApiResult(const CheckoutResult(), 'Sin stock suficiente de "${p.name}" talla $variant (quedan $have).');
+        }
+        final line = p.priceCents * item.quantity;
+        total += line;
+        stockCuts.add((p.id, variant, item.quantity));
+        purchaseItems.add({
+          'item_type': 'product',
+          'product_id': p.id,
+          'name': p.name,
+          'variant': variant,
+          'quantity': item.quantity,
+          'price_cents': line,
+        });
+        continue;
+      }
       if (item.itemType == 'course') {
         final c = _table(d, 'courses').where((c) => c['id'] == item.itemId).firstOrNull;
         if (c == null || owned.contains(item.itemId) || newCourseIds.contains(item.itemId)) continue;
@@ -453,6 +479,11 @@ class LocalBackend implements Backend {
       return const ApiResult(CheckoutResult(message: 'Ya tienes todos los cursos seleccionados'));
     }
 
+    if (stockCuts.isNotEmpty) {
+      final invalid = shipping?.validate() ?? (shipping == null ? 'Completa los datos de envío.' : null);
+      if (invalid != null) return ApiResult(const CheckoutResult(), invalid);
+    }
+
     // Promoción "Primera clase gratis": primer curso de la primera compra.
     if (firstFree) {
       final free = purchaseItems.where((i) => i['item_type'] == 'course').firstOrNull;
@@ -464,6 +495,18 @@ class LocalBackend implements Backend {
     }
 
     final purchaseId = _newId('p');
+    if (stockCuts.isNotEmpty) {
+      final updated = [
+        for (final p in products)
+          stockCuts.any((c) => c.$1 == p.id)
+              ? p.copyWith(stock: {
+                  ...p.stock,
+                  for (final c in stockCuts.where((c) => c.$1 == p.id)) c.$2: p.stockOf(c.$2) - c.$3,
+                })
+              : p,
+      ];
+      await _writeProducts(updated);
+    }
     await _prefs.setStringList(_enrollKey(uid), [...owned, ...newCourseIds]);
     final purchases = _readPurchases(uid)
       ..insert(0, {
@@ -472,6 +515,7 @@ class LocalBackend implements Backend {
         'status': 'completed',
         'created_at': DateTime.now().toIso8601String(),
         'items': purchaseItems,
+        if (stockCuts.isNotEmpty) 'shipping': shipping!.toJson(),
       });
     await _prefs.setString(_purchasesKey(uid), jsonEncode(purchases));
 
@@ -494,11 +538,74 @@ class LocalBackend implements Backend {
               status: p['status'] as String,
               createdAt: DateTime.tryParse(p['created_at'] as String) ?? DateTime.now(),
               items: (p['items'] as List).cast<Map<String, dynamic>>().map(PurchaseItem.fromJson).toList(),
+              shipping: ShippingInfo.fromJson(p['shipping']),
             ))
         .toList());
   }
 
+  // ----------------------------------------------------------- Tienda
+
+  List<Product> _readProducts() {
+    final raw = _prefs.getString(_productsKey);
+    if (raw == null) return [];
+    try {
+      return [for (final j in (jsonDecode(raw) as List)) Product.fromJson(Map<String, dynamic>.from(j as Map))];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _writeProducts(List<Product> products) => _prefs.setString(
+        _productsKey,
+        jsonEncode([for (final p in products) {'id': p.id, ...p.toJson(), 'stock': p.stock}]),
+      );
+
+  @override
+  Future<ApiResult<List<Product>>> fetchProducts() async {
+    final admin = currentUser?.isAdmin ?? false;
+    final list = _readProducts().where((p) => admin || p.isPublished).toList()
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return ApiResult(list);
+  }
+
+  @override
+  Future<ApiResult<Product?>> fetchProduct(String id) async =>
+      ApiResult((await fetchProducts()).data.where((p) => p.id == id).firstOrNull);
+
+  @override
+  Future<ApiResult<String>> saveProduct(Product product) async {
+    final err = _adminError() ?? product.validate();
+    if (err != null) return ApiResult('', err);
+    final all = _readProducts();
+    final id = product.id.isEmpty ? _newId('prod') : product.id;
+    final i = all.indexWhere((p) => p.id == id);
+    final next = product.copyWith(
+      id: id,
+      stock: {for (final v in product.variants) v: product.stock[v] ?? 0},
+      sortOrder: i >= 0 ? all[i].sortOrder : _nextSort([for (final p in all) {'sort_order': p.sortOrder}]),
+    );
+    if (i >= 0) {
+      all[i] = next;
+    } else {
+      all.add(next);
+    }
+    await _writeProducts(all);
+    return ApiResult(id);
+  }
+
+  @override
+  Future<String?> deleteProduct(String id) async {
+    final err = _adminError();
+    if (err != null) return err;
+    await _writeProducts(_readProducts().where((p) => p.id != id).toList());
+    return null;
+  }
+
   // ------------------------------------------------------- Promociones
+
+  /// Ya compró algún curso o paquete. Las compras solo de tienda no gastan la promoción.
+  bool _hasCoursePurchase(String uid) =>
+      _readPurchases(uid).any((p) => (p['items'] as List).any((i) => (i as Map)['item_type'] != 'product'));
 
   PromoSettings _readPromo() {
     final raw = _prefs.getString(_promoKey);
@@ -525,7 +632,7 @@ class LocalBackend implements Backend {
   Future<ApiResult<bool>> isFirstPurchaseEligible() async {
     final uid = _uid;
     if (uid == null) return const ApiResult(false);
-    return ApiResult(_readPurchases(uid).isEmpty && _readPromo().firstFreeEnabled);
+    return ApiResult(!_hasCoursePurchase(uid) && _readPromo().firstFreeEnabled);
   }
 
   Subscription? _readSubscription(String uid) {

@@ -381,12 +381,13 @@ class FirebaseBackend extends FirebaseAuthBackend {
   /// Compra simulada (no hay cobro real): habilita los cursos al instante y registra la
   /// compra. Los precios se leen del catálogo, nunca del carrito.
   @override
-  Future<ApiResult<CheckoutResult>> checkout(List<CartItem> items) =>
+  Future<ApiResult<CheckoutResult>> checkout(List<CartItem> items, {ShippingInfo? shipping}) =>
       _read(() async {
         final uid = _uid;
         if (items.isEmpty) throw StateError('Selecciona al menos un curso.');
         final newIds = <String>{};
         final purchaseItems = <Map<String, dynamic>>[];
+        final stockCuts = <(DocumentReference<Map<String, dynamic>>, int)>[];
         var total = 0;
 
         Future<int> publishedPrice(String id) async {
@@ -398,6 +399,34 @@ class FirebaseBackend extends FirebaseAuthBackend {
         }
 
         for (final item in items) {
+          if (item.itemType == 'product') {
+            final product = await _db.collection('products').doc(item.itemId).get();
+            final data = product.data();
+            if (!product.exists || data?['is_published'] != true) {
+              throw StateError('Uno de los productos ya no está disponible.');
+            }
+            final name = (data?['name'] as String?) ?? 'Producto';
+            final variant = item.variant ?? Product.singleSize;
+            if (item.quantity < 1 || item.quantity > 10) throw StateError('Cantidad no válida.');
+            final stock = await product.reference.collection('stock').doc(variant).get();
+            if (!stock.exists) throw StateError('La talla $variant de "$name" ya no existe.');
+            final have = (stock.data()?['qty'] as num?)?.toInt() ?? 0;
+            if (have < item.quantity) {
+              throw StateError('Sin stock suficiente de "$name" talla $variant (quedan $have).');
+            }
+            final line = ((data?['price_cents'] as num?)?.toInt() ?? 0) * item.quantity;
+            total += line;
+            stockCuts.add((stock.reference, item.quantity));
+            purchaseItems.add({
+              'item_type': 'product',
+              'product_id': item.itemId,
+              'name': name,
+              'variant': variant,
+              'quantity': item.quantity,
+              'price_cents': line,
+            });
+            continue;
+          }
           if (item.itemType == 'course') {
             if (newIds.contains(item.itemId) || await _hasAccess(item.itemId)) continue;
             final price = await publishedPrice(item.itemId);
@@ -421,18 +450,21 @@ class FirebaseBackend extends FirebaseAuthBackend {
             purchaseItems.add({'item_type': 'package', 'package_id': item.itemId, 'price_cents': price});
           }
         }
-        if (newIds.isEmpty) {
+        if (newIds.isEmpty && stockCuts.isEmpty) {
           throw StateError('Ya tienes acceso a los cursos seleccionados.');
         }
-        if (newIds.length > 10) {
-          throw StateError('Compra hasta 10 cursos a la vez.');
+        if (stockCuts.isNotEmpty) {
+          final invalid = shipping?.validate() ?? (shipping == null ? 'Completa los datos de envío.' : null);
+          if (invalid != null) throw StateError(invalid);
+        }
+        if (newIds.length > 10 || purchaseItems.length > 10) {
+          throw StateError('Compra hasta 10 artículos a la vez.');
         }
 
         final userRef = _db.collection('users').doc(uid);
 
         // Promoción "Primera clase gratis": primer curso de la primera compra.
-        if ((await userRef.collection('purchases').limit(1).get()).docs.isEmpty &&
-            (await _promoSettings()).firstFreeEnabled) {
+        if (!(await _hasCoursePurchase(userRef)) && (await _promoSettings()).firstFreeEnabled) {
           final free = purchaseItems.where((i) => i['item_type'] == 'course').firstOrNull;
           if (free != null) {
             total -= (free['price_cents'] as int);
@@ -454,17 +486,88 @@ class FirebaseBackend extends FirebaseAuthBackend {
           });
           batch.delete(userRef.collection('requests').doc(id));
         }
+        // El stock baja en el mismo lote que la compra: si alguien se llevó la última unidad
+        // un instante antes, las reglas rechazan el lote entero (el stock nunca queda negativo).
+        for (final (ref, qty) in stockCuts) {
+          batch.update(ref, {'qty': FieldValue.increment(-qty)});
+        }
         final purchaseRef = userRef.collection('purchases').doc();
         batch.set(purchaseRef, {
           'total_cents': total,
           'status': 'completed',
           'created_at': FieldValue.serverTimestamp(),
           'items': purchaseItems,
+          if (stockCuts.isNotEmpty) 'shipping': shipping!.toJson(),
         });
         await batch.commit();
         return CheckoutResult(
             purchaseId: purchaseRef.id, totalCents: total, enrolledCourseIds: newIds.toList());
       }, const CheckoutResult());
+
+  // ----------------------------------------------------------- Tienda
+
+  Future<Product> _toProduct(DocumentSnapshot<Map<String, dynamic>> doc) async {
+    final stock = await doc.reference.collection('stock').get();
+    return Product.fromJson(_json(doc), stock: {
+      for (final s in stock.docs) s.id: (s.data()['qty'] as num?)?.toInt() ?? 0,
+    });
+  }
+
+  @override
+  Future<ApiResult<List<Product>>> fetchProducts() => _read(() async {
+        Query<Map<String, dynamic>> query = _db.collection('products');
+        if (!_admin) query = query.where('is_published', isEqualTo: true);
+        final docs = (await query.get()).docs;
+        final list = await Future.wait(docs.map(_toProduct));
+        return list..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      }, []);
+
+  @override
+  Future<ApiResult<Product?>> fetchProduct(String id) => _read<Product?>(() async {
+        final doc = await _db.collection('products').doc(id).get();
+        if (!doc.exists || (!_admin && doc.data()?['is_published'] != true)) return null;
+        return _toProduct(doc);
+      }, null);
+
+  @override
+  Future<ApiResult<String>> saveProduct(Product product) async {
+    try {
+      _requireAdmin();
+      final invalid = product.validate();
+      if (invalid != null) return ApiResult('', invalid);
+      final ref = product.id.isEmpty ? _db.collection('products').doc() : _db.collection('products').doc(product.id);
+      final existing = await ref.get();
+      final data = product.toJson();
+      data['sort_order'] = existing.exists
+          ? (existing.data()?['sort_order'] as num?)?.toInt() ?? 0
+          : DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final oldStock = await ref.collection('stock').get();
+      final batch = _db.batch();
+      batch.set(ref, data);
+      for (final v in product.variants) {
+        batch.set(ref.collection('stock').doc(v), {'qty': product.stock[v] ?? 0});
+      }
+      for (final old in oldStock.docs) {
+        if (!product.variants.contains(old.id)) batch.delete(old.reference);
+      }
+      await batch.commit();
+      return ApiResult(ref.id);
+    } catch (error) {
+      return ApiResult('', _error(error));
+    }
+  }
+
+  @override
+  Future<String?> deleteProduct(String id) => _write(() async {
+        _requireAdmin();
+        final ref = _db.collection('products').doc(id);
+        final batch = _db.batch();
+        for (final s in (await ref.collection('stock').get()).docs) {
+          batch.delete(s.reference);
+        }
+        batch.delete(ref);
+        await batch.commit();
+      });
 
   // ------------------------------------------------------ Promociones
 
@@ -489,6 +592,12 @@ class FirebaseBackend extends FirebaseAuthBackend {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Ya compró algún curso o paquete. Las compras solo de tienda no gastan la promoción.
+  Future<bool> _hasCoursePurchase(DocumentReference<Map<String, dynamic>> userRef) async {
+    final docs = (await userRef.collection('purchases').get()).docs;
+    return docs.any((d) => (d.data()['items'] as List? ?? []).any((i) => (i as Map)['item_type'] != 'product'));
   }
 
   DocumentReference<Map<String, dynamic>> get _promoRef => _db.collection('settings').doc('promotions');
@@ -524,7 +633,7 @@ class FirebaseBackend extends FirebaseAuthBackend {
     if (currentUser == null) return const ApiResult(false);
     return _read(() async {
       if (!(await _promoSettings()).firstFreeEnabled) return false;
-      return (await _db.collection('users').doc(_uid).collection('purchases').limit(1).get()).docs.isEmpty;
+      return !(await _hasCoursePurchase(_db.collection('users').doc(_uid)));
     }, false);
   }
 
@@ -574,6 +683,7 @@ class FirebaseBackend extends FirebaseAuthBackend {
         for (final item in (data['items'] as List? ?? []))
           PurchaseItem.fromJson(Map<String, dynamic>.from(item as Map)),
       ],
+      shipping: ShippingInfo.fromJson(data['shipping']),
     );
   }
 
@@ -640,6 +750,7 @@ class FirebaseBackend extends FirebaseAuthBackend {
             for (final item in (data['items'] as List? ?? []))
               PurchaseItem.fromJson(Map<String, dynamic>.from(item as Map)),
           ],
+          shipping: ShippingInfo.fromJson(data['shipping']),
         );
       }).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));

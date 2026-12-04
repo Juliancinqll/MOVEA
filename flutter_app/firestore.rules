@@ -62,6 +62,24 @@ service cloud.firestore {
         && d.updated_at == request.time
         && d.updated_by == request.auth.uid;
     }
+    function validProduct(d) {
+      return d.keys().hasOnly(['name', 'description', 'category', 'price_cents', 'images', 'sizes', 'is_published', 'sort_order'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+        && d.description is string && d.description.size() <= 2000
+        && d.category in ['ropa', 'accesorios']
+        && d.price_cents is int && d.price_cents >= 0 && d.price_cents <= 10000000
+        && d.images is list && d.images.size() <= 8
+        && d.sizes is list && d.sizes.size() <= 20
+        && d.is_published is bool && d.sort_order is int;
+    }
+    function validShipping(s) {
+      return s is map && s.keys().hasOnly(['name', 'phone', 'address', 'city', 'notes'])
+        && s.name is string && s.name.size() > 0 && s.name.size() <= 100
+        && s.phone is string && s.phone.size() >= 6 && s.phone.size() <= 30
+        && s.address is string && s.address.size() > 0 && s.address.size() <= 200
+        && s.city is string && s.city.size() > 0 && s.city.size() <= 80
+        && s.notes is string && s.notes.size() <= 300;
+    }
     function validSubscription(d, price, firstMonth) {
       return d.keys().hasOnly(['status', 'paid_cents', 'first_month_discount', 'current_period_end', 'updated_at'])
         && d.status == 'active'
@@ -160,13 +178,35 @@ service cloud.firestore {
         allow read: if owner(uid) || admin();
         // Compra simulada: la alumna registra su propia compra completada. No se edita ni borra.
         allow create: if owner(uid)
-          && request.resource.data.keys().hasOnly(['total_cents', 'status', 'created_at', 'items'])
+          && request.resource.data.keys().hasOnly(['total_cents', 'status', 'created_at', 'items', 'shipping'])
+          && (!('shipping' in request.resource.data) || validShipping(request.resource.data.shipping))
           && request.resource.data.status == 'completed'
           && request.resource.data.created_at == request.time
           && request.resource.data.total_cents is int && request.resource.data.total_cents >= 0
           && request.resource.data.items is list
           && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 10;
         allow update, delete: if false;
+      }
+    }
+
+    // Tienda de ropa y accesorios. El stock vive en products/{id}/stock/{talla} = {qty}.
+    match /products/{id} {
+      allow read: if admin() || resource.data.is_published == true;
+      allow create, update: if admin() && validProduct(request.resource.data);
+      allow delete: if admin();
+      match /stock/{label} {
+        allow read: if true;
+        allow create, update: if admin()
+          && request.resource.data.keys().hasOnly(['qty'])
+          && request.resource.data.qty is int && request.resource.data.qty >= 0 && request.resource.data.qty <= 100000;
+        // Al comprar, una alumna solo puede RESTAR unidades (nunca subir ni dejar negativo).
+        allow update: if signedIn()
+          && get(/databases/$(database)/documents/products/$(id)).data.is_published == true
+          && request.resource.data.keys().hasOnly(['qty'])
+          && request.resource.data.qty is int && request.resource.data.qty >= 0
+          && request.resource.data.qty < resource.data.qty
+          && resource.data.qty - request.resource.data.qty <= 10;
+        allow delete: if admin();
       }
     }
 

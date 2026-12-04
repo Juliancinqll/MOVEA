@@ -76,7 +76,7 @@ class CartPricing {
     required bool firstFreeEligible,
     bool Function(String courseId)? owns,
   }) {
-    final subtotal = items.fold<int>(0, (s, i) => s + i.priceCents);
+    final subtotal = items.fold<int>(0, (s, i) => s + i.lineCents);
     if (!firstFreeEligible) return CartPricing(subtotalCents: subtotal);
     final free = items
         .where((i) => i.itemType == 'course' && !(owns?.call(i.itemId) ?? false))

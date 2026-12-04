@@ -194,3 +194,39 @@ test('subscription prices follow the configured promo settings', async () => {
   await assertFails(setDoc(ref, sub(4900, false)));             // renovación al precio viejo
   await assertSucceeds(setDoc(ref, sub(6000, false)));          // renovación al precio configurado
 });
+
+const product = published => ({name: 'Camiseta', description: 'x', category: 'ropa', price_cents: 5990,
+  images: ['https://example.com/a.jpg'], sizes: ['S', 'M'], is_published: published, sort_order: 1});
+const shipping = {name: 'Ana', phone: '999111222', address: 'Av. Lima 1', city: 'Lima', notes: ''};
+const order = (over = {}) => ({total_cents: 5990, status: 'completed', created_at: serverTimestamp(),
+  items: [{item_type: 'product', product_id: 'shirt', name: 'Camiseta', variant: 'M', quantity: 1, price_cents: 5990}], shipping, ...over});
+test('shop: public sees published products, only admin writes catalog and stock', async () => {
+  await assertSucceeds(setDoc(doc(admin, 'products/shirt'), product(true)));
+  await assertSucceeds(setDoc(doc(admin, 'products/draft'), product(false)));
+  await assertSucceeds(setDoc(doc(admin, 'products/shirt/stock/M'), {qty: 5}));
+  await assertSucceeds(getDocs(query(collection(visitor, 'products'), where('is_published', '==', true))));
+  await assertFails(getDoc(doc(visitor, 'products/draft')));
+  await assertSucceeds(getDoc(doc(visitor, 'products/shirt/stock/M')));
+  await assertFails(setDoc(doc(alice, 'products/x'), product(true)));
+  await assertFails(setDoc(doc(admin, 'products/bad'), {...product(true), category: 'comida'}));
+  await assertFails(setDoc(doc(admin, 'products/bad'), {...product(true), price_cents: -1}));
+  await assertFails(setDoc(doc(admin, 'products/bad'), {...product(true), extra: 1}));
+  await assertFails(setDoc(doc(admin, 'products/shirt/stock/S'), {qty: -1}));
+});
+test('shop: buyers can only decrease stock, never raise it or go negative', async () => {
+  await assertSucceeds(setDoc(doc(admin, 'products/shirt'), product(true)));
+  await assertSucceeds(setDoc(doc(admin, 'products/shirt/stock/M'), {qty: 5}));
+  const stock = doc(alice, 'products/shirt/stock/M');
+  await assertFails(updateDoc(stock, {qty: 6}));                // subir
+  await assertFails(updateDoc(stock, {qty: -1}));               // negativo
+  await assertFails(updateDoc(stock, {qty: 5}));                // sin cambio
+  await assertFails(updateDoc(doc(visitor, 'products/shirt/stock/M'), {qty: 4})); // sin sesión
+  await assertSucceeds(updateDoc(stock, {qty: 4}));
+  await assertFails(deleteDoc(stock));
+});
+test('shop: purchases may carry valid shipping data only', async () => {
+  await assertSucceeds(setDoc(doc(alice, 'users/alice/purchases/o1'), order()));
+  await assertFails(setDoc(doc(alice, 'users/alice/purchases/o2'), order({shipping: {...shipping, phone: '1'}})));
+  await assertFails(setDoc(doc(alice, 'users/alice/purchases/o3'), order({shipping: {...shipping, extra: 'x'}})));
+  await assertFails(setDoc(doc(alice, 'users/alice/purchases/o4'), order({shipping: 'Lima'})));
+});

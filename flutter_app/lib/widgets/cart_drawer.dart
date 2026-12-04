@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../models/models.dart';
 import '../services/api.dart';
 import '../state/auth_controller.dart';
 import '../state/cart_controller.dart';
@@ -29,6 +30,12 @@ class _CartDrawerState extends State<CartDrawer> {
   void _close() => Scaffold.maybeOf(context)?.closeEndDrawer();
 
   Future<void> _handleCheckout() async {
+    // Los productos necesitan datos de envío: se completan en la página del carrito.
+    if (context.read<CartController>().hasProducts && context.read<AuthController>().isLoggedIn) {
+      _close();
+      context.go('/cart');
+      return;
+    }
     setState(() {
       _checkingOut = true;
       _error = null;
@@ -125,14 +132,16 @@ class _CartDrawerState extends State<CartDrawer> {
                                     Text(item.title, style: AppText.serif(size: 16, color: AppColors.wine)),
                                     const SizedBox(height: 5),
                                     Text(
-                                      item.itemType == 'package' ? 'Paquete' : 'Curso',
+                                      item.isProduct
+                                          ? 'Producto${item.variant != null && item.variant != Product.singleSize ? ' · Talla ${item.variant}' : ''} · x${item.quantity}'
+                                          : (item.itemType == 'package' ? 'Paquete' : 'Curso'),
                                       style: AppText.sans(size: 10, color: const Color(0xFFA17F8F)),
                                     ),
                                   ],
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              Text(formatPrice(item.priceCents),
+                              Text(formatPrice(item.lineCents),
                                   style: AppText.sans(size: 11, color: AppColors.wine, weight: FontWeight.w500)),
                               const SizedBox(width: 10),
                               CircleIconButton(
@@ -141,7 +150,7 @@ class _CartDrawerState extends State<CartDrawer> {
                                 iconSize: 14,
                                 background: AppColors.cardRose,
                                 tooltip: 'Quitar',
-                                onTap: () => cart.removeItem(item.itemType, item.itemId),
+                                onTap: () => cart.removeItem(item.itemType, item.itemId, item.variant),
                               ),
                             ],
                           ),

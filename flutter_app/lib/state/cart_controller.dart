@@ -13,8 +13,13 @@ class CartController extends ChangeNotifier {
   final List<CartItem> _items = [];
 
   List<CartItem> get items => List.unmodifiable(_items);
-  int get count => _items.length;
-  int get totalCents => _items.fold(0, (s, i) => s + i.priceCents);
+  /// Artículos en el carrito (los productos cuentan por unidad).
+  int get count => _items.fold(0, (s, i) => s + i.quantity);
+  int get totalCents => _items.fold(0, (s, i) => s + i.lineCents);
+  bool get hasProducts => _items.any((i) => i.isProduct);
+
+  /// Máximo de unidades de un mismo producto y talla por compra.
+  static const maxQuantity = 10;
 
   Future<void> load() async {
     try {
@@ -39,18 +44,33 @@ class CartController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  bool hasItem(String itemType, String itemId) =>
-      _items.any((p) => p.itemType == itemType && p.itemId == itemId);
+  bool hasItem(String itemType, String itemId, [String? variant]) =>
+      _items.any((p) => p.isLine(itemType, itemId, variant));
 
+  /// Cursos y paquetes no se repiten. Un producto con la misma talla suma una unidad.
   void addItem(CartItem item) {
-    if (hasItem(item.itemType, item.itemId)) return;
-    _items.add(item);
+    final i = _items.indexWhere((p) => p.isLine(item.itemType, item.itemId, item.variant));
+    if (i >= 0) {
+      if (!item.isProduct) return;
+      _items[i] = _items[i].withQuantity((_items[i].quantity + item.quantity).clamp(1, maxQuantity));
+    } else {
+      _items.add(item);
+    }
     notifyListeners();
     _save();
   }
 
-  void removeItem(String itemType, String itemId) {
-    _items.removeWhere((p) => p.itemType == itemType && p.itemId == itemId);
+  void setQuantity(String itemType, String itemId, String? variant, int quantity) {
+    final i = _items.indexWhere((p) => p.isLine(itemType, itemId, variant));
+    if (i < 0) return;
+    if (quantity < 1) return removeItem(itemType, itemId, variant);
+    _items[i] = _items[i].withQuantity(quantity.clamp(1, maxQuantity));
+    notifyListeners();
+    _save();
+  }
+
+  void removeItem(String itemType, String itemId, [String? variant]) {
+    _items.removeWhere((p) => p.isLine(itemType, itemId, variant));
     notifyListeners();
     _save();
   }

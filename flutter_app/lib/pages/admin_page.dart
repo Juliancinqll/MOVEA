@@ -13,6 +13,7 @@ import '../utils/format.dart';
 import '../widgets/admin_forms.dart';
 import '../widgets/admin_access_panel.dart';
 import '../widgets/admin_payments_panel.dart';
+import '../widgets/admin_product_dialog.dart';
 import '../widgets/admin_promotions_panel.dart';
 import '../widgets/common.dart';
 import '../widgets/states.dart';
@@ -31,6 +32,7 @@ class _AdminPageState extends State<AdminPage> {
   List<Course> _courses = [];
   List<Instructor> _instructors = [];
   List<CoursePackage> _packages = [];
+  List<Product> _products = [];
   bool _loading = true;
   String? _error;
   bool _importing = false;
@@ -63,10 +65,11 @@ class _AdminPageState extends State<AdminPage> {
       _loading = true;
       _error = null;
     });
-    final (c, i, p) = await (Api.fetchCourses(), Api.fetchInstructors(), Api.fetchPackages()).wait;
+    final (c, i, p, pr) = await (Api.fetchCourses(), Api.fetchInstructors(), Api.fetchPackages(), Api.fetchProducts()).wait;
     if (!mounted) return;
     setState(() {
-      _error = c.error ?? i.error ?? p.error;
+      _error = c.error ?? i.error ?? p.error ?? pr.error;
+      _products = pr.data;
       _courses = c.data;
       _instructors = i.data;
       _packages = p.data;
@@ -121,6 +124,23 @@ class _AdminPageState extends State<AdminPage> {
     }
   }
 
+  Future<void> _editProduct([Product? p]) async {
+    final saved = await showDialog<bool>(context: context, builder: (_) => AdminProductDialog(product: p));
+    if (saved == true) {
+      _toast(p == null ? 'Producto creado' : 'Producto actualizado');
+      await _load();
+    }
+  }
+
+  Future<void> _deleteProduct(Product p) async {
+    final ok = await confirmDelete(
+      context,
+      title: '¿Eliminar "${p.name}"?',
+      message: 'Los pedidos ya hechos conservan el nombre del producto. Esta acción no se puede deshacer.',
+    );
+    if (ok) await _afterDelete(await Api.deleteProduct(p.id), 'Producto eliminado');
+  }
+
   Future<void> _deletePackage(CoursePackage p) async {
     final ok = await confirmDelete(
       context,
@@ -135,9 +155,13 @@ class _AdminPageState extends State<AdminPage> {
   @override
   Widget build(BuildContext context) {
     final mobile = Breakpoints.isMobile(context);
-    final (newLabel, onNew) = switch (_tab) {
-      0 => ('Nuevo curso', () => context.go('/admin/course/new')),
-      1 => ('Nueva instructora', () => _editInstructor()),
+    final manual = Api.backend.manualEnrollment;
+    final keys = ['courses', 'instructors', 'packages', if (manual) ...['access', 'payments'], 'promotions', 'shop'];
+    final key = keys[_tab.clamp(0, keys.length - 1)];
+    final (newLabel, onNew) = switch (key) {
+      'courses' => ('Nuevo curso', () => context.go('/admin/course/new')),
+      'instructors' => ('Nueva instructora', () => _editInstructor()),
+      'shop' => ('Nuevo producto', () => _editProduct()),
       _ => ('Nuevo paquete', () => _editPackage()),
     };
 
@@ -165,17 +189,18 @@ class _AdminPageState extends State<AdminPage> {
               if (Api.backend.manualEnrollment) 'Alumnos y accesos',
               if (Api.backend.manualEnrollment) 'Pagos',
               'Promociones',
+              'Tienda (${_products.length})',
             ],
             selected: _tab,
             onSelect: (i) => setState(() => _tab = i),
           ),
           const SizedBox(height: 22),
-          if (_tab < 3) Align(
+          if (const ['courses', 'instructors', 'packages', 'shop'].contains(key)) Align(
             alignment: mobile ? Alignment.centerLeft : Alignment.centerRight,
             child: MoveaButton(label: newLabel, leadingIcon: LucideIcons.plus, onPressed: onNew),
           ),
           const SizedBox(height: 22),
-          if (_tab == 0 && Api.backend.manualEnrollment)
+          if (key == 'courses' && manual)
             Align(
               alignment: Alignment.centerLeft,
               child: TextLink(
@@ -184,17 +209,17 @@ class _AdminPageState extends State<AdminPage> {
                 onTap: _importing ? null : _importCatalog,
               ),
             ),
-          if (_tab == 3 && Api.backend.manualEnrollment) const AdminAccessPanel()
-          else if (_tab == 4 && Api.backend.manualEnrollment) const AdminPaymentsPanel()
-          else if (_tab == (Api.backend.manualEnrollment ? 5 : 3)) const AdminPromotionsPanel()
+          if (key == 'access') const AdminAccessPanel()
+          else if (key == 'payments') const AdminPaymentsPanel()
+          else if (key == 'promotions') const AdminPromotionsPanel()
           else
           if (_loading)
             const Spinner(label: 'Cargando contenido...')
           else if (_error != null)
             ErrorState(message: _error!, onRetry: _load)
           else
-            ...switch (_tab) {
-              0 => _courses.isEmpty
+            ...switch (key) {
+              'courses' => _courses.isEmpty
                   ? [const EmptyState(title: 'Sin cursos', message: 'Crea el primer curso del catálogo.')]
                   : [
                       for (final c in _courses)
@@ -212,7 +237,7 @@ class _AdminPageState extends State<AdminPage> {
                           onDelete: () => _deleteCourse(c),
                         ),
                     ],
-              1 => _instructors.isEmpty
+              'instructors' => _instructors.isEmpty
                   ? [const EmptyState(title: 'Sin instructoras', message: 'Añade a las personas que imparten los cursos.')]
                   : [
                       for (final i in _instructors)
@@ -226,6 +251,25 @@ class _AdminPageState extends State<AdminPage> {
                           onTap: () => _editInstructor(i),
                           onEdit: () => _editInstructor(i),
                           onDelete: () => _deleteInstructor(i),
+                        ),
+                    ],
+              'shop' => _products.isEmpty
+                  ? [const EmptyState(title: 'Sin productos', message: 'Agrega ropa o accesorios con sus fotos, tallas y stock.')]
+                  : [
+                      for (final p in _products)
+                        _AdminRow(
+                          image: p.cover,
+                          title: p.name,
+                          subtitle: [
+                            Product.categories[p.category] ?? p.category,
+                            p.sizes.isEmpty ? 'Talla única' : p.sizes.join(' · '),
+                            p.soldOut ? 'Agotado' : '${p.totalStock} en stock',
+                          ].join(' · '),
+                          trailing: formatPrice(p.priceCents),
+                          badge: !p.isPublished ? 'Borrador' : null,
+                          onTap: () => _editProduct(p),
+                          onEdit: () => _editProduct(p),
+                          onDelete: () => _deleteProduct(p),
                         ),
                     ],
               _ => _packages.isEmpty

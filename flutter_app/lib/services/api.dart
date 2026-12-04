@@ -25,8 +25,15 @@ class Api {
   static Future<ApiResult<Map<String, LessonProgress>>> fetchLessonProgress() => backend.fetchLessonProgress();
   static Future<String?> upsertProgress(String lessonId, bool completed, int positionSeconds) =>
       backend.upsertProgress(lessonId, completed, positionSeconds);
-  static Future<ApiResult<CheckoutResult>> checkoutCart(List<CartItem> items) => backend.checkout(items);
+  static Future<ApiResult<CheckoutResult>> checkoutCart(List<CartItem> items, {ShippingInfo? shipping}) =>
+      backend.checkout(items, shipping: shipping);
   static Future<ApiResult<List<Purchase>>> fetchPurchases() => backend.fetchPurchases();
+
+  // Tienda
+  static Future<ApiResult<List<Product>>> fetchProducts() => backend.fetchProducts();
+  static Future<ApiResult<Product?>> fetchProduct(String id) => backend.fetchProduct(id);
+  static Future<ApiResult<String>> saveProduct(Product p) => backend.saveProduct(p);
+  static Future<String?> deleteProduct(String id) => backend.deleteProduct(id);
 
   // Promociones
   static Future<ApiResult<PromoSettings>> fetchPromoSettings() => backend.fetchPromoSettings();

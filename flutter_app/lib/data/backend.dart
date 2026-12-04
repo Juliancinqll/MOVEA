@@ -69,8 +69,18 @@ abstract class Backend {
   Future<ApiResult<List<String>>> fetchEnrolledCourseIds();
   Future<ApiResult<Map<String, LessonProgress>>> fetchLessonProgress();
   Future<String?> upsertProgress(String lessonId, bool completed, int positionSeconds);
-  Future<ApiResult<CheckoutResult>> checkout(List<CartItem> items);
+  Future<ApiResult<CheckoutResult>> checkout(List<CartItem> items, {ShippingInfo? shipping});
   Future<ApiResult<List<Purchase>>> fetchPurchases();
+
+  // ----------------------------------------------------------- Tienda
+
+  /// Productos publicados (administración ve también los borradores), con su stock.
+  Future<ApiResult<List<Product>>> fetchProducts();
+  Future<ApiResult<Product?>> fetchProduct(String id);
+
+  /// Crea (id vacío) o actualiza un producto y su stock. Solo administración.
+  Future<ApiResult<String>> saveProduct(Product product);
+  Future<String?> deleteProduct(String id);
 
   // ------------------------------------------------------ Promociones
 

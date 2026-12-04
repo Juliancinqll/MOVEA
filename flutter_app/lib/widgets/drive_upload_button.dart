@@ -5,13 +5,19 @@ import '../services/drive_uploader.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
 
-/// Sube un video al Drive del administrador y entrega su enlace de visualización.
+/// Enlace directo de una foto subida a Drive (pública), apto para `Image.network`.
+String driveImageUrl(String fileId) => 'https://lh3.googleusercontent.com/d/$fileId=w1200';
+
+/// Sube un video (o una foto, con [image]) al Drive del administrador y entrega su enlace.
 /// Se oculta si no hay Client ID de Google configurado o fuera de la web.
 class DriveUploadButton extends StatefulWidget {
-  const DriveUploadButton({super.key, required this.onUploaded});
+  const DriveUploadButton({super.key, required this.onUploaded, this.image = false});
 
-  /// Recibe el enlace `https://drive.google.com/file/d/ID/view`.
+  /// Recibe el enlace `https://drive.google.com/file/d/ID/view` (video) o el enlace directo de la foto.
   final ValueChanged<String> onUploaded;
+
+  /// true para fotos de productos: acepta imágenes y entrega un enlace directo a la imagen.
+  final bool image;
 
   @override
   State<DriveUploadButton> createState() => _DriveUploadButtonState();
@@ -37,10 +43,12 @@ class _DriveUploadButtonState extends State<DriveUploadButton> {
       } else {
         final id = await DriveUploader.pickAndUpload((p) {
           if (mounted) setState(() => _progress = p);
-        });
+        }, accept: widget.image ? 'image/*' : 'video/*');
         if (id != null) {
-          widget.onUploaded('https://drive.google.com/file/d/$id/view');
-          _done = 'Video subido. Drive tarda unos minutos en procesarlo antes de poder reproducirlo.';
+          widget.onUploaded(widget.image ? driveImageUrl(id) : 'https://drive.google.com/file/d/$id/view');
+          _done = widget.image
+              ? 'Foto subida.'
+              : 'Video subido. Drive tarda unos minutos en procesarlo antes de poder reproducirlo.';
         }
       }
     } on DriveUploadException catch (e) {
@@ -81,7 +89,7 @@ class _DriveUploadButtonState extends State<DriveUploadButton> {
             label: _busy && _progress != null
                 ? 'Subiendo ${(_progress! * 100).round()}%'
                 : connected
-                    ? 'Subir video a Google Drive'
+                    ? (widget.image ? 'Subir foto a Google Drive' : 'Subir video a Google Drive')
                     : 'Conectar Google Drive',
             leadingIcon: connected ? LucideIcons.upload : LucideIcons.link,
             variant: MoveaButtonVariant.light,

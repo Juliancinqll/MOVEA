@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../models/models.dart';
 import '../models/promotions.dart';
 import '../services/api.dart';
 import '../theme/app_theme.dart';
@@ -69,6 +70,20 @@ class _AdminPaymentsPanelState extends State<AdminPaymentsPanel> {
     }
     await _load();
     if (mounted) setState(() => _saving = false);
+  }
+
+  String _purchaseDetail(Purchase p) {
+    final products = p.items.where((i) => i.itemType == 'product').toList();
+    final free = p.items.any((i) => i.itemType != 'product' && i.priceCents == 0);
+    final lines = [
+      '${p.items.length} ${p.items.length == 1 ? 'artículo' : 'artículos'}${free ? ' · incluye primera clase gratis' : ''}',
+      if (products.isNotEmpty)
+        'Tienda: ${products.map((i) => '${i.name ?? 'Producto'}${i.variant != null && i.variant != Product.singleSize ? ' (${i.variant})' : ''} x${i.quantity}').join(', ')}',
+      if (p.shipping != null)
+        'Envío: ${p.shipping!.name} · ${p.shipping!.phone} · ${p.shipping!.address}, ${p.shipping!.city}'
+            '${p.shipping!.notes.isEmpty ? '' : ' · ${p.shipping!.notes}'}',
+    ];
+    return lines.join('\n');
   }
 
   String _status(Subscription? s) {
@@ -171,8 +186,7 @@ class _AdminPaymentsPanelState extends State<AdminPaymentsPanel> {
           _Row(
             title: r.student.displayName?.isNotEmpty == true ? r.student.displayName! : r.student.email,
             subtitle: '${r.student.email} · ${formatDate(r.purchase.createdAt)}',
-            detail: '${r.purchase.items.length} ${r.purchase.items.length == 1 ? 'artículo' : 'artículos'}'
-                '${r.purchase.items.any((i) => i.priceCents == 0) ? ' · incluye primera clase gratis' : ''}',
+            detail: _purchaseDetail(r.purchase),
             trailing: formatPrice(r.purchase.totalCents),
           ),
       ],

@@ -19,6 +19,6 @@ class DriveUploader {
 
   static Future<void> connect() async => throw DriveUploadException('La subida a Drive solo funciona en la web.');
 
-  static Future<String?> pickAndUpload(void Function(double progress) onProgress) async =>
+  static Future<String?> pickAndUpload(void Function(double progress) onProgress, {String accept = 'video/*'}) async =>
       throw DriveUploadException('La subida a Drive solo funciona en la web.');
 }

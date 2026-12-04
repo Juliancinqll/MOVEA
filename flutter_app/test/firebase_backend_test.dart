@@ -316,6 +316,113 @@ void main() {
     expect(r.data.totalCents, 4500); // se cobra completo
   });
 
+  const ship = ShippingInfo(name: 'Ana', phone: '999111222', address: 'Av. Lima 123', city: 'Lima');
+  Product shirt({bool published = true}) => Product(
+        id: '',
+        name: 'Camiseta Móvea',
+        description: 'Algodón',
+        category: 'ropa',
+        priceCents: 5990,
+        images: const ['https://example.com/a.jpg', 'https://example.com/b.jpg'],
+        sizes: const ['S', 'M'],
+        stock: const {'S': 2, 'M': 5},
+        isPublished: published,
+      );
+
+  Future<void> asStudent() async {
+    await backend.dispose();
+    auth.currentUser = FakeUser('student', 'student@example.com');
+    backend = FirebaseBackend(auth: auth, firestore: db);
+    await backend.init();
+  }
+
+  test('shop: admin saves products with photos and stock; students see only published', () async {
+    final id = (await backend.saveProduct(shirt())).data;
+    await backend.saveProduct(shirt(published: false));
+    expect(id, isNotEmpty);
+    expect((await backend.fetchProducts()).data, hasLength(2)); // admin ve borradores
+
+    final stored = (await backend.fetchProduct(id)).data!;
+    expect(stored.images, hasLength(2));
+    expect(stored.stockOf('M'), 5);
+    expect((await db.doc('products/$id/stock/S').get()).data()?['qty'], 2);
+
+    // Editar: quitar la talla S y subir M.
+    expect((await backend.saveProduct(stored.copyWith(sizes: ['M'], stock: {'M': 9}))).hasError, isFalse);
+    expect((await db.doc('products/$id/stock/S').get()).exists, isFalse);
+    expect((await backend.fetchProduct(id)).data!.stockOf('M'), 9);
+
+    // Validaciones.
+    expect((await backend.saveProduct(Product(id: '', name: '', sizes: const ['S'], stock: const {'S': 1}))).hasError, isTrue);
+    expect((await backend.saveProduct(Product(id: '', name: 'X', sizes: const ['S', 'S'], stock: const {'S': 1}))).hasError, isTrue);
+    expect((await backend.saveProduct(Product(id: '', name: 'X', sizes: const ['S'], stock: const {'S': -1}))).hasError, isTrue);
+
+    await asStudent();
+    final visible = (await backend.fetchProducts()).data;
+    expect(visible, hasLength(1));
+    expect(visible.single.isPublished, isTrue);
+    expect((await backend.saveProduct(shirt())).hasError, isTrue); // no admin
+    expect(await backend.deleteProduct(id), isNotNull);
+  });
+
+  test('shop: checkout takes stock, records shipping, promo is not spent by shop-only buys', () async {
+    final id = (await backend.saveProduct(shirt())).data;
+    await createCourse();
+    await db.doc('courses/course').update({'price_cents': 4500});
+    await asStudent();
+    const line = CartItem(itemType: 'product', itemId: 'x', title: 'x', priceCents: 1, variant: 'M', quantity: 2);
+
+    // Sin datos de envío no se compra.
+    var r = await backend.checkout([CartItem(itemType: 'product', itemId: id, title: 'x', priceCents: 1, variant: 'M', quantity: 2)]);
+    expect(r.hasError, isTrue);
+
+    r = await backend.checkout(
+        [CartItem(itemType: 'product', itemId: id, title: 'x', priceCents: 1, variant: 'M', quantity: 2)],
+        shipping: ship);
+    expect(r.hasError, isFalse);
+    expect(r.data.totalCents, 2 * 5990); // el precio sale del catálogo, no del carrito
+    expect((await db.doc('products/$id/stock/M').get()).data()?['qty'], 3);
+    final purchase = (await db.collection('users/student/purchases').get()).docs.single.data();
+    expect(purchase['shipping']['city'], 'Lima');
+    expect((purchase['items'] as List).single['name'], 'Camiseta Móvea');
+    expect(line.lineCents, 2);
+
+    // La compra solo de tienda no gasta el curso gratis.
+    expect((await backend.isFirstPurchaseEligible()).data, isTrue);
+    r = await backend.checkout([
+      const CartItem(itemType: 'course', itemId: 'course', title: 'c', priceCents: 1),
+      CartItem(itemType: 'product', itemId: id, title: 'x', priceCents: 1, variant: 'S', quantity: 1),
+    ], shipping: ship);
+    expect(r.hasError, isFalse);
+    expect(r.data.totalCents, 5990); // curso gratis + 1 camiseta
+    expect((await backend.isFirstPurchaseEligible()).data, isFalse);
+
+    // Sin stock suficiente: no se vende y el stock no cambia.
+    r = await backend.checkout(
+        [CartItem(itemType: 'product', itemId: id, title: 'x', priceCents: 1, variant: 'S', quantity: 5)],
+        shipping: ship);
+    expect(r.hasError, isTrue);
+    expect(r.error, contains('Sin stock'));
+    expect((await db.doc('products/$id/stock/S').get()).data()?['qty'], 1);
+    expect((await db.collection('users/student/purchases').get()).docs, hasLength(2));
+  });
+
+  test('shop: unpublished products and unknown sizes are refused', () async {
+    final draft = (await backend.saveProduct(shirt(published: false))).data;
+    final live = (await backend.saveProduct(shirt())).data;
+    await asStudent();
+    expect(
+        (await backend.checkout([CartItem(itemType: 'product', itemId: draft, title: 'x', priceCents: 1, variant: 'M')],
+                shipping: ship))
+            .hasError,
+        isTrue);
+    expect(
+        (await backend.checkout([CartItem(itemType: 'product', itemId: live, title: 'x', priceCents: 1, variant: 'XXL')],
+                shipping: ship))
+            .hasError,
+        isTrue);
+  });
+
   test('admin payments: students cannot use them', () async {
     await backend.dispose();
     auth.currentUser = FakeUser('student', 'student@example.com');

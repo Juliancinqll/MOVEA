@@ -26,13 +26,41 @@ class CartPage extends StatefulWidget {
 class _CartPageState extends State<CartPage> {
   bool _checkingOut = false;
   String? _error;
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _address = TextEditingController();
+  final _city = TextEditingController();
+  final _notes = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _name.text = context.read<AuthController>().profile?.displayName ?? '';
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _phone, _address, _city, _notes]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  ShippingInfo get _shipping =>
+      ShippingInfo(name: _name.text, phone: _phone.text, address: _address.text, city: _city.text, notes: _notes.text);
 
   Future<void> _checkout() async {
+    final needsShipping = context.read<CartController>().hasProducts && context.read<AuthController>().isLoggedIn;
+    final invalid = needsShipping ? _shipping.validate() : null;
+    if (invalid != null) {
+      setState(() => _error = invalid);
+      return;
+    }
     setState(() {
       _checkingOut = true;
       _error = null;
     });
-    final error = await submitCart(context);
+    final error = await submitCart(context, shipping: needsShipping ? _shipping : null);
     if (!mounted) return;
     setState(() {
       _checkingOut = false;
@@ -56,6 +84,10 @@ class _CartPageState extends State<CartPage> {
           alignment: Alignment.centerLeft,
           child: TextLink(label: 'Vaciar carrito', icon: null, color: AppColors.rose, onTap: cart.clear),
         ),
+        if (cart.hasProducts) ...[
+          const SizedBox(height: 34),
+          _ShippingForm(name: _name, phone: _phone, address: _address, city: _city, notes: _notes),
+        ],
       ],
     );
 
@@ -139,14 +171,33 @@ class _CartRow extends StatelessWidget {
                 Text(item.title, style: AppText.serif(size: mobile ? 16 : 20, color: AppColors.wine)),
                 const SizedBox(height: 6),
                 Text(
-                  item.itemType == 'package' ? 'Paquete' : 'Curso',
+                  item.isProduct
+                      ? 'Producto${item.variant != null && item.variant != Product.singleSize ? ' · Talla ${item.variant}' : ''}'
+                      : (item.itemType == 'package' ? 'Paquete' : 'Curso'),
                   style: AppText.sans(size: 10, color: const Color(0xFFA17F8F)),
                 ),
+                if (item.isProduct) ...[
+                  const SizedBox(height: 8),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    InkWell(
+                      onTap: () => cart.setQuantity(item.itemType, item.itemId, item.variant, item.quantity - 1),
+                      child: const Padding(padding: EdgeInsets.all(4), child: Icon(LucideIcons.minus, size: 14, color: AppColors.wine)),
+                    ),
+                    SizedBox(
+                      width: 28,
+                      child: Center(child: Text('${item.quantity}', style: AppText.sans(size: 13, color: AppColors.wine, weight: FontWeight.w600))),
+                    ),
+                    InkWell(
+                      onTap: () => cart.setQuantity(item.itemType, item.itemId, item.variant, item.quantity + 1),
+                      child: const Padding(padding: EdgeInsets.all(4), child: Icon(LucideIcons.plus, size: 14, color: AppColors.wine)),
+                    ),
+                  ]),
+                ],
               ],
             ),
           ),
           const SizedBox(width: 12),
-          Text(formatPrice(item.priceCents),
+          Text(formatPrice(item.lineCents),
               style: AppText.sans(size: 12, color: AppColors.wine, weight: FontWeight.w500)),
           const SizedBox(width: 12),
           CircleIconButton(
@@ -155,11 +206,51 @@ class _CartRow extends StatelessWidget {
             iconSize: 14,
             background: AppColors.cardRose,
             tooltip: 'Quitar',
-            onTap: () => cart.removeItem(item.itemType, item.itemId),
+            onTap: () => cart.removeItem(item.itemType, item.itemId, item.variant),
           ),
         ],
       ),
     );
+  }
+}
+
+class _ShippingForm extends StatelessWidget {
+  const _ShippingForm({required this.name, required this.phone, required this.address, required this.city, required this.notes});
+  final TextEditingController name, phone, address, city, notes;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget field(String label, TextEditingController c, {int lines = 1, TextInputType? type}) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label.toUpperCase(), style: AppText.kicker(color: AppColors.wine)),
+            const SizedBox(height: 6),
+            TextField(
+              controller: c,
+              maxLines: lines,
+              keyboardType: type,
+              style: AppText.sans(size: 13, color: AppColors.wine),
+              decoration: const InputDecoration(
+                isDense: true,
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: AppColors.border)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: AppColors.border)),
+              ),
+            ),
+          ]),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('Datos de envío', style: AppText.serif(size: 22, color: AppColors.wine)),
+      const SizedBox(height: 6),
+      Text('Para entregarte los productos de la tienda.', style: AppText.sans(size: 12, color: AppColors.mutedSoft)),
+      const SizedBox(height: 16),
+      field('Nombre de quien recibe', name),
+      field('Teléfono', phone, type: TextInputType.phone),
+      field('Dirección', address),
+      field('Ciudad', city),
+      field('Notas (opcional)', notes, lines: 2),
+    ]);
   }
 }
 
