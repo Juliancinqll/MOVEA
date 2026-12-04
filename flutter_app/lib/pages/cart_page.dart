@@ -4,12 +4,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
+import '../models/promotions.dart';
 import '../services/api.dart';
 import '../state/auth_controller.dart';
 import '../state/cart_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/cart_checkout.dart';
+import '../widgets/cart_promo.dart';
 import '../widgets/common.dart';
 import '../widgets/states.dart';
 
@@ -59,7 +61,7 @@ class _CartPageState extends State<CartPage> {
 
     final summary = _Summary(
       count: cart.count,
-      totalCents: cart.totalCents,
+      pricing: watchCartPricing(context),
       loggedIn: auth.isLoggedIn,
       checkingOut: _checkingOut,
       error: _error,
@@ -164,7 +166,7 @@ class _CartRow extends StatelessWidget {
 class _Summary extends StatelessWidget {
   const _Summary({
     required this.count,
-    required this.totalCents,
+    required this.pricing,
     required this.loggedIn,
     required this.checkingOut,
     required this.error,
@@ -172,7 +174,7 @@ class _Summary extends StatelessWidget {
   });
 
   final int count;
-  final int totalCents;
+  final CartPricing pricing;
   final bool loggedIn;
   final bool checkingOut;
   final String? error;
@@ -196,12 +198,13 @@ class _Summary extends StatelessWidget {
               const Spacer(),
             ],
           ),
+          PromoDiscountRow(pricing),
           const SizedBox(height: 14),
           Row(
             children: [
               Text('Total', style: AppText.sans(size: 12, color: AppColors.mutedSoft)),
               const Spacer(),
-              Text(formatPrice(totalCents), style: AppText.serif(size: 28, color: AppColors.wine)),
+              Text(formatPrice(pricing.totalCents), style: AppText.serif(size: 28, color: AppColors.wine)),
             ],
           ),
           if (error != null)

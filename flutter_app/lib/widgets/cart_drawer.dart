@@ -11,6 +11,7 @@ import '../state/cart_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import 'cart_checkout.dart';
+import 'cart_promo.dart';
 import 'common.dart';
 
 /// Equivalente a src/components/CartDrawer.tsx (`.cart-drawer`)
@@ -44,6 +45,7 @@ class _CartDrawerState extends State<CartDrawer> {
   Widget build(BuildContext context) {
     final cart = context.watch<CartController>();
     final auth = context.watch<AuthController>();
+    final pricing = watchCartPricing(context);
     final width = math.min(430.0, MediaQuery.sizeOf(context).width);
     final mobile = Breakpoints.isMobile(context);
 
@@ -147,6 +149,7 @@ class _CartDrawerState extends State<CartDrawer> {
                     ],
                   ),
                 ),
+                PromoDiscountRow(pricing),
                 // .cart-total-row
                 Padding(
                   padding: const EdgeInsets.only(top: 20),
@@ -154,7 +157,7 @@ class _CartDrawerState extends State<CartDrawer> {
                     children: [
                       Text('Total', style: AppText.sans(size: 12, color: AppColors.mutedSoft)),
                       const Spacer(),
-                      Text(formatPrice(cart.totalCents), style: AppText.serif(size: 24, color: AppColors.wine)),
+                      Text(formatPrice(pricing.totalCents), style: AppText.serif(size: 24, color: AppColors.wine)),
                     ],
                   ),
                 ),

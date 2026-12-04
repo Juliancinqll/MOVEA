@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movea/data/local_backend.dart';
 import 'package:movea/models/models.dart';
+import 'package:movea/models/promotions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const ballet = '00000000-0000-0000-0000-000000000011';
@@ -42,7 +43,7 @@ void main() {
       const CartItem(itemType: 'course', itemId: ballet, title: 'Ballet', priceCents: 1900),
     ]);
     expect(r1.data.message, isNull);
-    expect(r1.data.totalCents, 1900);
+    expect(r1.data.totalCents, 0); // primera compra: curso gratis
 
     final r2 = await backend.checkout([
       const CartItem(itemType: 'package', itemId: packIniciacion, title: 'Pack', priceCents: 2900),
@@ -56,6 +57,46 @@ void main() {
 
     expect((await backend.fetchEnrolledCourseIds()).data.toSet(), {ballet, flexibilidad});
     expect((await backend.fetchPurchases()).data.length, 2);
+  });
+
+  test('promo: el curso gratis es solo de la primera compra', () async {
+    await backend.signUp('promo@movea.dance', 'promo1234', 'Promo');
+    expect((await backend.isFirstPurchaseEligible()).data, isTrue);
+    await backend.checkout([
+      const CartItem(itemType: 'course', itemId: ballet, title: 'Ballet', priceCents: 1900),
+    ]);
+    expect((await backend.isFirstPurchaseEligible()).data, isFalse);
+    final r = await backend.checkout([
+      const CartItem(itemType: 'course', itemId: flexibilidad, title: 'Flex', priceCents: 1),
+    ]);
+    expect(r.data.totalCents, greaterThan(0));
+  });
+
+  test('CartPricing: primer curso (no paquete) sin comprar sale gratis', () {
+    const items = [
+      CartItem(itemType: 'package', itemId: 'p', title: 'P', priceCents: 3000),
+      CartItem(itemType: 'course', itemId: 'a', title: 'A', priceCents: 2000),
+      CartItem(itemType: 'course', itemId: 'b', title: 'B', priceCents: 1000),
+    ];
+    final p = CartPricing.compute(items, firstFreeEligible: true);
+    expect(p.freeCourseId, 'a');
+    expect(p.totalCents, 4000);
+    expect(CartPricing.compute(items, firstFreeEligible: true, owns: (id) => id == 'a').freeCourseId, 'b');
+    expect(CartPricing.compute(items, firstFreeEligible: false).totalCents, 6000);
+  });
+
+  test('suscripción: primer mes con descuento, luego precio completo', () async {
+    await backend.signUp('sub@movea.dance', 'sub12345', 'Sub');
+    expect((await backend.fetchSubscription()).data, isNull);
+    expect(await backend.subscribe(), isNull);
+    var sub = (await backend.fetchSubscription()).data!;
+    expect(sub.isActive, isTrue);
+    expect(sub.paidCents, Promotions.firstMonthCents);
+    expect(await backend.cancelSubscription(), isNull);
+    expect((await backend.fetchSubscription()).data!.canceled, isTrue);
+    expect(await backend.subscribe(), isNull);
+    sub = (await backend.fetchSubscription()).data!;
+    expect(sub.paidCents, Promotions.monthlyPlanCents);
   });
 
   test('progreso de lecciones', () async {

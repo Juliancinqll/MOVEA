@@ -127,3 +127,40 @@ test('unknown collections remain denied', async () => {
   await assertFails(setDoc(doc(alice, 'roles/alice'), {role: 'admin'}));
   await assertFails(getDocs(collection(visitor, 'internal')));
 });
+
+const inDays = d => Timestamp.fromMillis(Date.now() + d * 86400000);
+const sub = (paid, first, days = 30) => ({status: 'active', paid_cents: paid, first_month_discount: first,
+  current_period_end: inDays(days), updated_at: serverTimestamp()});
+test('subscription: discounted first month only once, renewal at full price', async () => {
+  const ref = doc(alice, 'users/alice/subscription/current');
+  await assertFails(setDoc(ref, sub(1, true)));                 // precio inventado
+  await assertFails(setDoc(ref, sub(4900, false)));             // primera vez sin descuento no es creación válida
+  await assertFails(setDoc(ref, sub(2450, true, 400)));         // periodo demasiado largo
+  await assertFails(setDoc(doc(alice, 'users/bob/subscription/current'), sub(2450, true)));
+  await assertSucceeds(setDoc(ref, sub(2450, true)));
+  await assertFails(setDoc(ref, sub(2450, true)));              // el descuento no se repite
+  await assertSucceeds(setDoc(ref, sub(4900, false)));          // renovar a precio completo
+  await assertFails(deleteDoc(ref));                            // no se puede borrar para repetir el descuento
+});
+test('subscription: cancel only flips status; other users cannot read it', async () => {
+  const ref = doc(alice, 'users/alice/subscription/current');
+  await assertSucceeds(setDoc(ref, sub(2450, true)));
+  await assertFails(updateDoc(ref, {status: 'canceled', current_period_end: inDays(300), updated_at: serverTimestamp()}));
+  await assertSucceeds(updateDoc(ref, {status: 'canceled', updated_at: serverTimestamp()}));
+  await assertFails(getDoc(doc(bob, 'users/alice/subscription/current')));
+  await assertSucceeds(getDoc(doc(admin, 'users/alice/subscription/current')));
+});
+test('subscription: grants paid lesson videos while valid, not otherwise', async () => {
+  await assertFails(getDoc(doc(alice, 'lesson_videos/paid')));
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'users/alice/subscription/current'),
+      {status: 'active', paid_cents: 2450, first_month_discount: true, current_period_end: inDays(10), updated_at: Timestamp.now()});
+  });
+  await assertSucceeds(getDoc(doc(alice, 'lesson_videos/paid')));
+  await assertFails(getDoc(doc(bob, 'lesson_videos/paid')));
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'users/alice/subscription/current'),
+      {status: 'active', paid_cents: 2450, first_month_discount: true, current_period_end: inDays(-1), updated_at: Timestamp.now()});
+  });
+  await assertFails(getDoc(doc(alice, 'lesson_videos/paid')));
+});

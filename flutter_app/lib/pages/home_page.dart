@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/models.dart';
+import '../models/promotions.dart';
 import '../services/api.dart';
 import '../theme/app_theme.dart';
+import '../utils/format.dart';
 import '../widgets/common.dart';
 import '../widgets/course_card.dart';
 import '../widgets/site_shell.dart';
@@ -61,6 +63,7 @@ class _HomePageState extends State<HomePage> {
       children: [
         _Hero(onKnowMore: () => scrollToSection(_metodoKey)),
         const _Marquee(),
+        const _Promotions(),
         _Intro(onKnowMore: () => scrollToSection(_metodoKey)),
         if (_loading)
           const Spinner(label: 'Cargando clases destacadas...')
@@ -906,4 +909,98 @@ class _DashedCirclePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) => oldDelegate.color != color;
+}
+
+// ---------------------------------------------------------------------------
+// Promociones
+// ---------------------------------------------------------------------------
+
+class _Promotions extends StatelessWidget {
+  const _Promotions();
+
+  @override
+  Widget build(BuildContext context) {
+    final mobile = Breakpoints.isMobile(context);
+    final free = _PromoCard(
+      background: const Color(0xFFFF4F8B),
+      brandColor: AppColors.heading,
+      titleColor: AppColors.heading,
+      textColor: AppColors.heading,
+      title: 'PRIMERA\nCLASE\nGRATIS',
+      text: 'Elige tu estilo y empieza hoy.',
+      action: 'Elegir mi curso',
+      onTap: () => context.go('/catalog'),
+    );
+    final month = _PromoCard(
+      background: AppColors.heading,
+      brandColor: const Color(0xFFFFC145),
+      titleColor: const Color(0xFFFFC145),
+      textColor: Colors.white,
+      title: 'TU PRIMER\nMES CON\nDESCUENTO',
+      text: 'Suscríbete y baila a tu ritmo por ${formatPrice(Promotions.firstMonthCents)} el primer mes.',
+      action: 'Suscribirme',
+      onTap: () => context.go('/subscription'),
+    );
+    return SectionWrap(
+      padding: EdgeInsets.only(top: mobile ? 60 : 90, bottom: mobile ? 20 : 30),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Kicker('Promociones'),
+          const SizedBox(height: 28),
+          if (mobile)
+            Column(children: [free, const SizedBox(height: 16), month])
+          else
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [Expanded(child: free), const SizedBox(width: 20), Expanded(child: month)],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PromoCard extends StatelessWidget {
+  const _PromoCard({
+    required this.background,
+    required this.brandColor,
+    required this.titleColor,
+    required this.textColor,
+    required this.title,
+    required this.text,
+    required this.action,
+    required this.onTap,
+  });
+
+  final Color background;
+  final Color brandColor;
+  final Color titleColor;
+  final Color textColor;
+  final String title;
+  final String text;
+  final String action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(22)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('MOVEA', style: AppText.sans(size: 13, color: brandColor)),
+          const SizedBox(height: 28),
+          Text(title, style: AppText.serif(size: 38, color: titleColor, height: 1.1)),
+          const SizedBox(height: 22),
+          Text(text, style: AppText.sans(size: 15, color: textColor, height: 1.5)),
+          const SizedBox(height: 22),
+          TextLink(label: action, color: textColor, onTap: onTap),
+        ],
+      ),
+    );
+  }
 }

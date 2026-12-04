@@ -26,6 +26,7 @@ void main() {
     ('/course/$ballet', student),
     ('/auth', student),
     ('/cart', student),
+    ('/subscription', student),
     ('/my-courses', student),
     ('/profile', student),
     ('/learn/$ballet', student),

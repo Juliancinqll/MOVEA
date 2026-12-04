@@ -9,8 +9,27 @@ service cloud.firestore {
     function published(courseId) {
       return get(/databases/$(database)/documents/courses/$(courseId)).data.is_published == true;
     }
+    // Suscripción mensual vigente (también cancelada, hasta que termine el periodo pagado).
+    function subscribed() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/subscription/current)
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)/subscription/current).data.current_period_end > request.time;
+    }
     function enrolled(courseId) {
-      return signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/enrollments/$(courseId)).data.active == true;
+      return signedIn() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)/enrollments/$(courseId)).data.active == true
+        || subscribed());
+    }
+    // Precios en céntimos: deben coincidir con lib/models/promotions.dart.
+    function validSubscription(d, price, firstMonth) {
+      return d.keys().hasOnly(['status', 'paid_cents', 'first_month_discount', 'current_period_end', 'updated_at'])
+        && d.status == 'active'
+        && d.paid_cents == price
+        && d.first_month_discount == firstMonth
+        && d.current_period_end is timestamp
+        && d.current_period_end > request.time
+        && d.current_period_end <= request.time + duration.value(31, 'd')
+        && d.updated_at == request.time;
     }
     function shortText(value) { return value is string && value.size() <= 500; }
     function optionalText(value) { return value == null || (value is string && value.size() <= 10000); }
@@ -73,6 +92,18 @@ service cloud.firestore {
           && request.resource.data.position_seconds <= 86400
           && request.resource.data.updated_at == request.time;
         allow delete: if owner(uid);
+      }
+      // Suscripción mensual simulada (sin cobro real). El descuento del primer mes solo se puede
+      // crear una vez: el documento no se puede borrar, así que renovar ya cuesta el precio completo.
+      match /subscription/{id} {
+        allow read: if owner(uid) || admin();
+        allow create: if owner(uid) && id == 'current' && validSubscription(request.resource.data, 2450, true);
+        allow update: if owner(uid) && id == 'current' && (
+          validSubscription(request.resource.data, 4900, false)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at'])
+              && request.resource.data.status == 'canceled'
+              && request.resource.data.updated_at == request.time));
+        allow delete: if false;
       }
       match /purchases/{purchaseId} {
         allow read: if owner(uid) || admin();

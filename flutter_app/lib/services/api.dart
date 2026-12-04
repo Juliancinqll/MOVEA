@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../data/backend.dart';
 import '../models/models.dart';
+import '../models/promotions.dart';
 
 /// Punto de acceso único de las pantallas a los datos.
 /// Delega en el [Backend] registrado en `main.dart` (hoy `LocalBackend`,
@@ -26,6 +27,12 @@ class Api {
       backend.upsertProgress(lessonId, completed, positionSeconds);
   static Future<ApiResult<CheckoutResult>> checkoutCart(List<CartItem> items) => backend.checkout(items);
   static Future<ApiResult<List<Purchase>>> fetchPurchases() => backend.fetchPurchases();
+
+  // Promociones
+  static Future<ApiResult<bool>> isFirstPurchaseEligible() => backend.isFirstPurchaseEligible();
+  static Future<ApiResult<Subscription?>> fetchSubscription() => backend.fetchSubscription();
+  static Future<String?> subscribe() => backend.subscribe();
+  static Future<String?> cancelSubscription() => backend.cancelSubscription();
 
   // Perfil
   static Future<String?> updateProfile({String? displayName, Uint8List? avatarBytes, bool removeAvatar = false}) =>

@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../models/models.dart';
+import '../models/promotions.dart';
 import 'backend.dart';
 import 'firebase_auth_backend.dart';
 
@@ -256,6 +257,7 @@ class FirebaseBackend extends FirebaseAuthBackend {
   Future<bool> _hasAccess(String courseId) async {
     if (_admin) return true;
     if (currentUser == null) return false;
+    if (await _subscriptionActive()) return true;
     return (await _db
                 .collection('users')
                 .doc(_uid)
@@ -427,6 +429,17 @@ class FirebaseBackend extends FirebaseAuthBackend {
         }
 
         final userRef = _db.collection('users').doc(uid);
+
+        // Promoción "Primera clase gratis": primer curso de la primera compra.
+        if ((await userRef.collection('purchases').limit(1).get()).docs.isEmpty) {
+          final free = purchaseItems.where((i) => i['item_type'] == 'course').firstOrNull;
+          if (free != null) {
+            total -= (free['price_cents'] as int);
+            free['price_cents'] = 0;
+            free['promo'] = 'first_free';
+          }
+        }
+
         final batch = _db.batch();
         for (final id in newIds) {
           // Un acceso desactivado por administración no se reactiva comprando.
@@ -451,6 +464,70 @@ class FirebaseBackend extends FirebaseAuthBackend {
         return CheckoutResult(
             purchaseId: purchaseRef.id, totalCents: total, enrolledCourseIds: newIds.toList());
       }, const CheckoutResult());
+
+  // ------------------------------------------------------ Promociones
+
+  DocumentReference<Map<String, dynamic>> get _subscriptionRef =>
+      _db.collection('users').doc(_uid).collection('subscription').doc('current');
+
+  Subscription? _toSubscription(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    final end = data?['current_period_end'];
+    if (data == null || end is! Timestamp) return null;
+    return Subscription(
+      status: (data['status'] as String?) ?? 'active',
+      currentPeriodEnd: end.toDate(),
+      paidCents: (data['paid_cents'] as num?)?.toInt() ?? 0,
+      firstMonthDiscount: data['first_month_discount'] == true,
+    );
+  }
+
+  Future<bool> _subscriptionActive() async {
+    try {
+      return _toSubscription(await _subscriptionRef.get())?.isActive ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<ApiResult<bool>> isFirstPurchaseEligible() async {
+    if (currentUser == null) return const ApiResult(false);
+    return _read(
+        () async => (await _db.collection('users').doc(_uid).collection('purchases').limit(1).get()).docs.isEmpty,
+        false);
+  }
+
+  @override
+  Future<ApiResult<Subscription?>> fetchSubscription() async {
+    if (currentUser == null) return const ApiResult(null);
+    return _read<Subscription?>(() async => _toSubscription(await _subscriptionRef.get()), null);
+  }
+
+  @override
+  Future<String?> subscribe() => _write(() async {
+        final current = _toSubscription(await _subscriptionRef.get());
+        if (current != null && current.isActive && !current.canceled) {
+          throw StateError('Ya tienes una suscripción activa.');
+        }
+        final first = current == null;
+        await _subscriptionRef.set({
+          'status': 'active',
+          'paid_cents': first ? Promotions.firstMonthCents : Promotions.monthlyPlanCents,
+          'first_month_discount': first,
+          'current_period_end':
+              Timestamp.fromDate(DateTime.now().add(const Duration(days: Promotions.periodDays))),
+          'updated_at': FieldValue.serverTimestamp(),
+        });
+      });
+
+  @override
+  Future<String?> cancelSubscription() => _write(() async {
+        if (_toSubscription(await _subscriptionRef.get()) == null) {
+          throw StateError('No tienes una suscripción.');
+        }
+        await _subscriptionRef.update({'status': 'canceled', 'updated_at': FieldValue.serverTimestamp()});
+      });
 
   /// Compras simuladas registradas al pagar.
   @override

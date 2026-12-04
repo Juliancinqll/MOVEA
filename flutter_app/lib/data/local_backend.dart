@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import '../models/promotions.dart';
 import 'backend.dart';
 
 /// Backend local, sin servidor. Sirve para desarrollar el front mientras
@@ -59,6 +60,7 @@ class LocalBackend implements Backend {
   static String _enrollKey(String uid) => 'movea_enrollments_$uid';
   static String _progressKey(String uid) => 'movea_progress_$uid';
   static String _purchasesKey(String uid) => 'movea_purchases_$uid';
+  static String _subscriptionKey(String uid) => 'movea_subscription_$uid';
 
   static const _demoStudentId = 'demo-student';
   static const _demoBallet = '00000000-0000-0000-0000-000000000011';
@@ -413,6 +415,7 @@ class LocalBackend implements Backend {
     if (uid == null) return const ApiResult(CheckoutResult(), 'Not authenticated');
     final d = await _data();
     final owned = _readEnrollments(uid).toSet();
+    final firstFree = _readPurchases(uid).isEmpty;
     final links = _table(d, 'package_courses');
     final newCourseIds = <String>[];
     final purchaseItems = <Map<String, dynamic>>[];
@@ -441,6 +444,16 @@ class LocalBackend implements Backend {
 
     if (purchaseItems.isEmpty) {
       return const ApiResult(CheckoutResult(message: 'Ya tienes todos los cursos seleccionados'));
+    }
+
+    // Promoción "Primera clase gratis": primer curso de la primera compra.
+    if (firstFree) {
+      final free = purchaseItems.where((i) => i['item_type'] == 'course').firstOrNull;
+      if (free != null) {
+        total -= (free['price_cents'] as num).toInt();
+        free['price_cents'] = 0;
+        free['promo'] = 'first_free';
+      }
     }
 
     final purchaseId = _newId('p');
@@ -476,6 +489,69 @@ class LocalBackend implements Backend {
               items: (p['items'] as List).cast<Map<String, dynamic>>().map(PurchaseItem.fromJson).toList(),
             ))
         .toList());
+  }
+
+  // ------------------------------------------------------- Promociones
+
+  @override
+  Future<ApiResult<bool>> isFirstPurchaseEligible() async {
+    final uid = _uid;
+    if (uid == null) return const ApiResult(false);
+    return ApiResult(_readPurchases(uid).isEmpty);
+  }
+
+  Subscription? _readSubscription(String uid) {
+    final raw = _prefs.getString(_subscriptionKey(uid));
+    if (raw == null) return null;
+    final j = jsonDecode(raw) as Map<String, dynamic>;
+    return Subscription(
+      status: j['status'] as String,
+      currentPeriodEnd: DateTime.parse(j['current_period_end'] as String),
+      paidCents: (j['paid_cents'] as num).toInt(),
+      firstMonthDiscount: j['first_month_discount'] == true,
+    );
+  }
+
+  @override
+  Future<ApiResult<Subscription?>> fetchSubscription() async {
+    final uid = _uid;
+    return ApiResult(uid == null ? null : _readSubscription(uid));
+  }
+
+  @override
+  Future<String?> subscribe() async {
+    final uid = _uid;
+    if (uid == null) return 'No hay sesión';
+    final current = _readSubscription(uid);
+    if (current != null && current.isActive && !current.canceled) return 'Ya tienes una suscripción activa.';
+    final first = current == null;
+    await _prefs.setString(
+      _subscriptionKey(uid),
+      jsonEncode({
+        'status': 'active',
+        'current_period_end': DateTime.now().add(const Duration(days: Promotions.periodDays)).toIso8601String(),
+        'paid_cents': first ? Promotions.firstMonthCents : Promotions.monthlyPlanCents,
+        'first_month_discount': first,
+      }),
+    );
+    return null;
+  }
+
+  @override
+  Future<String?> cancelSubscription() async {
+    final uid = _uid;
+    final current = uid == null ? null : _readSubscription(uid);
+    if (uid == null || current == null) return 'No tienes una suscripción.';
+    await _prefs.setString(
+      _subscriptionKey(uid),
+      jsonEncode({
+        'status': 'canceled',
+        'current_period_end': current.currentPeriodEnd.toIso8601String(),
+        'paid_cents': current.paidCents,
+        'first_month_discount': current.firstMonthDiscount,
+      }),
+    );
+    return null;
   }
 
   // -------------------------------------------------------- Administración

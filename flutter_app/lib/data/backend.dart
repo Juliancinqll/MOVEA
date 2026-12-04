@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../models/models.dart';
+import '../models/promotions.dart';
 
 /// Contrato entre la UI y el backend.
 ///
@@ -70,6 +71,20 @@ abstract class Backend {
   Future<String?> upsertProgress(String lessonId, bool completed, int positionSeconds);
   Future<ApiResult<CheckoutResult>> checkout(List<CartItem> items);
   Future<ApiResult<List<Purchase>>> fetchPurchases();
+
+  // ------------------------------------------------------ Promociones
+
+  /// true si es la primera compra de la alumna: el primer curso sale gratis.
+  Future<ApiResult<bool>> isFirstPurchaseEligible();
+
+  /// Suscripción mensual de la alumna (null si nunca se suscribió).
+  Future<ApiResult<Subscription?>> fetchSubscription();
+
+  /// Suscribe o renueva (pago simulado). El primer mes lleva descuento.
+  Future<String?> subscribe();
+
+  /// Cancela la renovación; el acceso sigue hasta que termine el periodo pagado.
+  Future<String?> cancelSubscription();
 
   // ------------------------------------------- Administración (solo admin)
   // Un id vacío ('') en save* significa "crear nuevo". Devuelven el id guardado.

@@ -49,7 +49,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
     await library.refresh();
     final courses = await Api.fetchCourses();
     final availableIds = courses.data.map((c) => c.id).toSet();
-    final details = await Future.wait(library.enrolled.where(availableIds.contains).map(Api.fetchCourseDetail));
+    final details = await Future.wait(library.accessible(availableIds).map(Api.fetchCourseDetail));
     final uid = mounted ? context.read<AuthController>().profile?.id : null;
     var pendingTitles = <String>[];
     String? requestError;

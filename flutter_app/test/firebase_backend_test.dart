@@ -3,6 +3,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movea/data/firebase_backend.dart';
 import 'package:movea/models/models.dart';
+import 'package:movea/models/promotions.dart';
 import 'package:movea/utils/video_url.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -171,12 +172,14 @@ void main() {
     ]);
     expect(result.hasError, isFalse);
     expect(result.data.purchaseId, isNotNull);
-    expect(result.data.totalCents, 4500);
+    // Primera compra: el primer curso sale gratis.
+    expect(result.data.totalCents, 0);
     expect(result.data.enrolledCourseIds, ['course']);
     expect((await db.doc('users/student/enrollments/course').get()).data()?['active'], isTrue);
     expect((await db.doc('users/student/requests/course').get()).exists, isFalse);
     final purchases = (await db.collection('users/student/purchases').get()).docs;
-    expect(purchases.single.data()['total_cents'], 4500);
+    expect(purchases.single.data()['total_cents'], 0);
+    expect((purchases.single.data()['items'] as List).single['promo'], 'first_free');
     expect((await backend.fetchEnrolledCourseIds()).data, ['course']);
     // Comprar de nuevo lo mismo no duplica nada.
     final again = await backend.checkout([
@@ -184,6 +187,48 @@ void main() {
     ]);
     expect(again.hasError, isTrue);
     expect((await db.collection('users/student/purchases').get()).docs, hasLength(1));
+  });
+
+  test('promo: only the first purchase gets a free course', () async {
+    await createCourse();
+    await backend.saveCourse(const Course(id: 'second', title: 'Second', priceCents: 3000));
+    await db.doc('courses/course').update({'price_cents': 4500});
+    await backend.dispose();
+    auth.currentUser = FakeUser('student', 'student@example.com');
+    backend = FirebaseBackend(auth: auth, firestore: db);
+    await backend.init();
+    expect((await backend.isFirstPurchaseEligible()).data, isTrue);
+    await backend.checkout([
+      const CartItem(itemType: 'course', itemId: 'course', title: 'x', priceCents: 1),
+      const CartItem(itemType: 'course', itemId: 'second', title: 'y', priceCents: 1),
+    ]);
+    // Solo el primer curso sale gratis; el segundo se cobra completo.
+    final first = (await db.collection('users/student/purchases').get()).docs.single.data();
+    expect(first['total_cents'], 3000);
+    expect((await backend.isFirstPurchaseEligible()).data, isFalse);
+  });
+
+  test('subscription: discounted first month, full price on renewal, grants access', () async {
+    await createCourse();
+    await backend.dispose();
+    auth.currentUser = FakeUser('student', 'student@example.com');
+    backend = FirebaseBackend(auth: auth, firestore: db);
+    await backend.init();
+    expect((await backend.fetchSubscription()).data, isNull);
+    expect(await backend.subscribe(), isNull);
+    var sub = (await backend.fetchSubscription()).data!;
+    expect(sub.isActive, isTrue);
+    expect(sub.firstMonthDiscount, isTrue);
+    expect(sub.paidCents, Promotions.firstMonthCents);
+    expect(await backend.subscribe(), isNotNull); // ya activa
+    expect(await backend.cancelSubscription(), isNull);
+    sub = (await backend.fetchSubscription()).data!;
+    expect(sub.canceled, isTrue);
+    expect(sub.isActive, isTrue); // sigue valiendo hasta que termine el periodo
+    expect(await backend.subscribe(), isNull); // reactivar
+    sub = (await backend.fetchSubscription()).data!;
+    expect(sub.firstMonthDiscount, isFalse);
+    expect(sub.paidCents, Promotions.monthlyPlanCents);
   });
 
   test('checkout refuses unpublished courses and reactivating revoked access', () async {

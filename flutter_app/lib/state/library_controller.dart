@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
+import '../models/promotions.dart';
 import '../services/api.dart';
 import 'auth_controller.dart';
 
@@ -21,12 +22,24 @@ class LibraryController extends ChangeNotifier {
 
   Set<String> enrolled = {};
   Map<String, LessonProgress> progress = {};
+
+  /// Suscripción mensual (null si nunca se suscribió).
+  Subscription? subscription;
+
+  /// Primera compra pendiente: el primer curso sale gratis.
+  bool firstFreeEligible = false;
   bool loaded = false;
   String? error;
   int _request = 0;
   bool _disposed = false;
 
-  bool owns(String courseId) => enrolled.contains(courseId);
+  /// Suscripción vigente: da acceso a todos los cursos.
+  bool get subscribed => subscription?.isActive ?? false;
+
+  bool owns(String courseId) => subscribed || enrolled.contains(courseId);
+
+  /// Cursos a los que tiene acceso entre [allIds] (todos, si está suscrita).
+  Iterable<String> accessible(Iterable<String> allIds) => subscribed ? allIds : enrolled.where(allIds.contains);
 
   /// true si la usuaria ya tiene todos los cursos del paquete.
   bool ownsPackage(CoursePackage p) => p.courses.isNotEmpty && p.courses.every((c) => owns(c.id));
@@ -37,6 +50,8 @@ class LibraryController extends ChangeNotifier {
       _uid = uid;
       enrolled = {};
       progress = {};
+      subscription = null;
+      firstFreeEligible = false;
       loaded = false;
       refresh();
     }
@@ -48,15 +63,24 @@ class LibraryController extends ChangeNotifier {
     if (_auth.profile == null) {
       enrolled = {};
       progress = {};
+      subscription = null;
+      firstFreeEligible = false;
       loaded = true;
       notifyListeners();
       return;
     }
-    final (e, p) = await (Api.fetchEnrolledCourseIds(), Api.fetchLessonProgress()).wait;
+    final (e, p, sub, eligible) = await (
+      Api.fetchEnrolledCourseIds(),
+      Api.fetchLessonProgress(),
+      Api.fetchSubscription(),
+      Api.isFirstPurchaseEligible(),
+    ).wait;
     if (_disposed || request != _request) return;
-    error = e.error ?? p.error;
+    error = e.error ?? p.error ?? sub.error ?? eligible.error;
     enrolled = e.data.toSet();
     progress = Map.of(p.data);
+    subscription = sub.data;
+    firstFreeEligible = eligible.data;
     loaded = true;
     notifyListeners();
   }
