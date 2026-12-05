@@ -10,12 +10,12 @@ import 'package:movea/widgets/common.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('las 44 fotos y las 3 portadas están empaquetadas y Flutter puede decodificarlas', (tester) async {
+  testWidgets('las 44 fotos y las 9 portadas están empaquetadas y Flutter puede decodificarlas', (tester) async {
     await tester.runAsync(() async {
       final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
       expect(bundledProductImages, hasLength(44));
       expect(bundledProductImages.values.toSet(), hasLength(44));
-      expect(bundledCourseImages, hasLength(3));
+      expect(bundledCourseImages, hasLength(9));
       for (final asset in [...bundledProductImages.values, ...bundledCourseImages.values]) {
         expect(manifest.listAssets(), contains(asset), reason: asset);
         final data = await rootBundle.load(asset);

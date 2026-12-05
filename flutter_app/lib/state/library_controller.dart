@@ -11,7 +11,7 @@ import 'auth_controller.dart';
 /// Es global para que cualquier pantalla sepa si un curso ya es suyo
 /// (evita añadir al carrito algo ya comprado) y muestre el avance.
 class LibraryController extends ChangeNotifier {
-  LibraryController(this._auth) {
+  LibraryController(this._auth, {this.onRefreshed}) {
     _uid = _auth.profile?.id;
     _auth.addListener(_onAuthChanged);
     refresh();
@@ -19,6 +19,9 @@ class LibraryController extends ChangeNotifier {
 
   final AuthController _auth;
   String? _uid;
+
+  /// Se llama tras cada actualización correcta (la app lo usa para vaciar del carrito lo que ya es suyo).
+  final void Function(LibraryController library)? onRefreshed;
 
   Set<String> enrolled = {};
   Map<String, LessonProgress> progress = {};
@@ -86,6 +89,7 @@ class LibraryController extends ChangeNotifier {
     firstFreeEligible = eligible.data;
     loaded = true;
     notifyListeners();
+    if (error == null) onRefreshed?.call(this);
   }
 
   /// Guarda el progreso de una clase y actualiza la UI al momento.

@@ -779,6 +779,12 @@ class FirebaseBackend extends FirebaseAuthBackend {
   }
 
   @override
+  Future<ApiResult<Subscription?>> fetchStudentSubscription(String uid) => _read<Subscription?>(() async {
+        _requireAdmin();
+        return _toSubscription(await _db.collection('users').doc(uid).collection('subscription').doc('current').get());
+      }, null);
+
+  @override
   Future<ApiResult<List<String>>> fetchAccessRequests(String uid) =>
       _read(() async {
         if (!_admin && uid != _uid) throw StateError('No autorizado.');

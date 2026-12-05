@@ -89,6 +89,11 @@ void main() {
     await settle(tester);
     expect(find.textContaining('Tu primera clase fue gratis'), findsOneWidget);
     expect(cart.items, isEmpty);
+    // Confirmación con acceso directo al curso comprado.
+    expect(find.textContaining('Ir a Ballet'), findsOneWidget);
+    await tester.tap(find.textContaining('Ir a Ballet'));
+    await settle(tester);
+    expect(find.textContaining('Compra completada'), findsNothing);
 
     // Ya gastó la clase gratis: esa tarjeta desaparece, la del primer mes sigue.
     go(tester, '/');
@@ -138,6 +143,22 @@ void main() {
     expect(find.textContaining('Movea Plus activo. Vence'), findsOneWidget);
     expect(find.text('Tu plan actual'), findsOneWidget);
     expect(find.text('Ya tienes un plan activo'), findsOneWidget); // el mensual queda bloqueado
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('un curso que ya es suyo se quita solo del carrito y no queda atascado', (tester) async {
+    final (cart, backend) = await boot(tester);
+    await tester.runAsync(() async {
+      await backend.checkout(
+          [const CartItem(itemType: 'course', itemId: ballet, title: 'Ballet', priceCents: 1900)]);
+    });
+    cart.addItem(const CartItem(itemType: 'course', itemId: ballet, title: 'Ballet', priceCents: 1900));
+    go(tester, '/cart');
+    await settle(tester);
+    await tester.tap(find.text('Pagar'));
+    await settle(tester);
+    expect(cart.items, isEmpty); // no queda el curso en el carrito
+    expect(find.textContaining('Ya tienes esos cursos'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

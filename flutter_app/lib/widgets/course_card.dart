@@ -40,7 +40,7 @@ class CourseCard extends StatefulWidget {
   /// Si se indica, muestra barra de progreso y clases pendientes.
   final CourseProgress? progress;
 
-  /// Si se indica, el botón principal es "Continuar".
+  /// Abre la clase: "Continuar" o "Volver a ver" según su progreso.
   final VoidCallback? onContinue;
 
   @override
@@ -78,9 +78,11 @@ class _CourseCardState extends State<CourseCard> {
   Widget build(BuildContext context) {
     final course = widget.course;
     final cart = context.watch<CartController>();
-    final enrolled = widget.enrolled || context.watch<LibraryController>().owns(course.id);
+    final library = context.watch<LibraryController>();
+    final enrolled = widget.enrolled || library.owns(course.id);
     final inCart = cart.hasItem('course', course.id);
     final progress = widget.progress;
+    final completed = library.progress[progress?.resumeLesson?.id]?.completed ?? false;
     final accent = accentForIndex(widget.index);
     final isWine = accent == CardAccent.wine;
     final bg = switch (accent) {
@@ -223,7 +225,7 @@ class _CourseCardState extends State<CourseCard> {
                         Text(formatPrice(course.priceCents), style: AppText.serif(size: 21, color: fg)),
                         if (enrolled)
                           _CourseLink(
-                            label: widget.onContinue != null ? 'Continuar' : 'Ver curso',
+                            label: widget.onContinue != null ? (completed ? 'Volver a ver' : 'Continuar') : 'Ver curso',
                             color: fg,
                             onTap: openCard,
                           )

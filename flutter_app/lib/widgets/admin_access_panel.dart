@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/models.dart';
+import '../models/promotions.dart';
+import '../utils/format.dart';
 import '../services/api.dart';
 import '../theme/app_theme.dart';
 import 'admin_forms.dart';
@@ -19,6 +21,7 @@ class _AdminAccessPanelState extends State<AdminAccessPanel> {
   List<Course> _courses = [];
   Set<String> _active = {};
   Set<String> _requests = {};
+  Subscription? _plan;
   String? _uid;
   String? _error;
   String _search = '';
@@ -57,15 +60,18 @@ class _AdminAccessPanelState extends State<AdminAccessPanel> {
       _error = null;
       _active = {};
       _requests = {};
+      _plan = null;
     });
-    final (active, requests) = await (
+    final (active, requests, plan) = await (
       Api.backend.fetchStudentEnrollments(uid),
-      Api.backend.fetchAccessRequests(uid)
+      Api.backend.fetchAccessRequests(uid),
+      Api.backend.fetchStudentSubscription(uid),
     ).wait;
     if (!mounted || request != _request) return;
     setState(() {
       _active = active.data.toSet();
       _requests = requests.data.toSet();
+      _plan = plan.data;
       _error = active.error ?? requests.error;
       _saving = false;
     });
@@ -160,6 +166,20 @@ class _AdminAccessPanelState extends State<AdminAccessPanel> {
       if (_uid != null) ...[
         Text('${_requests.length} ${_requests.length == 1 ? 'solicitud pendiente' : 'solicitudes pendientes'}',
             style: AppText.sans(size: 11, color: AppColors.mutedSoft)),
+        if (_plan != null && _plan!.isActive) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(14),
+            color: AppColors.cardRose,
+            child: Text(
+              'Este alumno tiene ${SubscriptionPlan.label(_plan!.plan)} '
+              '${_plan!.canceled ? 'cancelado, con acceso' : 'activo'} hasta el ${formatDate(_plan!.currentPeriodEnd)}. '
+              'Con su plan ve TODOS los cursos en su catálogo, aunque aquí no estén habilitados uno por uno. '
+              'Para quitarle el acceso, cancela su plan en Pagos.',
+              style: AppText.sans(size: 12, color: AppColors.wine, height: 1.5),
+            ),
+          ),
+        ],
         const SizedBox(height: 10),
         for (final course in _courses)
           Container(
@@ -174,7 +194,8 @@ class _AdminAccessPanelState extends State<AdminAccessPanel> {
                   Text(
                     _requests.contains(course.id)
                         ? 'Solicitud pendiente'
-                        : (course.isPublished ? 'Publicado' : 'Borrador'),
+                        : '${course.isPublished ? 'Publicado' : 'Borrador'}'
+                            '${!_active.contains(course.id) && (_plan?.isActive ?? false) ? ' · acceso por su plan' : ''}',
                     style: AppText.sans(
                         size: 10,
                         color: _requests.contains(course.id) ? AppColors.rose : AppColors.mutedSoft,

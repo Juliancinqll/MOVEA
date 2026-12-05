@@ -220,4 +220,9 @@ double clampVw(BuildContext context, double min, double vwPercent, double max) {
 }
 
 /// Padding horizontal de `5.4vw` usado en topline, navbar y footer.
-double pagePadding(BuildContext context) => MediaQuery.sizeOf(context).width * 0.054;
+/// Margen lateral de la página: el mismo que deja `SectionWrap` (ancho máx. 1180 px,
+/// centrado), para que cabecera y pie queden alineados con el contenido.
+double pagePadding(BuildContext context) {
+  final w = MediaQuery.sizeOf(context).width;
+  return (w - math.min(1180, w * 0.892)) / 2;
+}

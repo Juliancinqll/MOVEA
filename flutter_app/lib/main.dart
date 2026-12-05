@@ -60,8 +60,10 @@ Future<void> main() async {
 /// Estado global de la app. Se reutiliza en los tests.
 List<SingleChildWidget> appProviders(Backend backend, CartController cart) => [
       ChangeNotifierProvider(create: (_) => AuthController(backend)),
-      ChangeNotifierProvider(create: (ctx) => LibraryController(ctx.read<AuthController>())),
       ChangeNotifierProvider.value(value: cart),
+      ChangeNotifierProvider(
+        create: (ctx) => LibraryController(ctx.read<AuthController>(), onRefreshed: (lib) => cart.pruneOwned(lib.owns)),
+      ),
       ChangeNotifierProvider(create: (_) => UiController()),
       ChangeNotifierProvider(create: (_) => PromoController()..load()),
     ];

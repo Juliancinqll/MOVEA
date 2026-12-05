@@ -54,7 +54,7 @@ class _ShopPageState extends State<ShopPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Kicker('Tienda'),
+          const Kicker('Ropa y accesorios'),
           const SizedBox(height: 20),
           EmTitle(const [('Ropa y\n', false), ('accesorios.', true)], size: clampVw(context, 41, 5, 66)),
           const SizedBox(height: 28),

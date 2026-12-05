@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -18,6 +20,7 @@ class VideoView extends StatelessWidget {
     this.startAt = Duration.zero,
     this.onPosition,
     this.onEnded,
+    this.expectedDuration = Duration.zero,
   });
 
   final String url;
@@ -25,6 +28,10 @@ class VideoView extends StatelessWidget {
   final Duration startAt;
   final ValueChanged<Duration>? onPosition;
   final VoidCallback? onEnded;
+
+  /// Duración de la clase; en la vista incrustada de Drive (que no avisa del final)
+  /// se usa para completar la clase tras ese tiempo más 5 segundos de margen.
+  final Duration expectedDuration;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +46,7 @@ class VideoView extends StatelessWidget {
         startAt: startAt,
         onPosition: onPosition,
         onEnded: onEnded,
+        expectedDuration: expectedDuration,
       );
     }
     return _DirectVideoView(url: url, autoPlay: autoPlay, startAt: startAt, onPosition: onPosition, onEnded: onEnded);
@@ -50,8 +58,9 @@ class VideoView extends StatelessWidget {
 /// —aviso de virus, archivo grande, límite de visitas—, en web recurre a la vista
 /// previa incrustada de Drive, que a su vez puede fallar si Drive aún no procesó el archivo.
 class _DriveVideoView extends StatefulWidget {
-  const _DriveVideoView({super.key, required this.fileId, required this.autoPlay, required this.startAt, this.onPosition, this.onEnded});
+  const _DriveVideoView({super.key, required this.fileId, required this.autoPlay, required this.startAt, this.onPosition, this.onEnded, this.expectedDuration = Duration.zero});
   final String fileId;
+  final Duration expectedDuration;
   final bool autoPlay;
   final Duration startAt;
   final ValueChanged<Duration>? onPosition;
@@ -62,17 +71,41 @@ class _DriveVideoView extends StatefulWidget {
 
 class _DriveVideoViewState extends State<_DriveVideoView> {
   bool _useEmbed = false;
+  Timer? _embedTimer;
+
+  void _fallbackToEmbed() {
+    if (!mounted || _useEmbed) return;
+    setState(() => _useEmbed = true);
+  }
+
+  void _onEmbedLoaded() {
+    if (!mounted || _embedTimer != null) return;
+    // Aproximación acordada para Drive: cuenta desde la carga del iframe.
+    // No puede detectar pausas, adelantos ni el inicio real de reproducción.
+    final d = widget.expectedDuration;
+    if (d > Duration.zero) {
+      _embedTimer = Timer(d + const Duration(seconds: 5), () {
+        if (mounted) widget.onEnded?.call();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _embedTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (_useEmbed) return DrivePlayer(fileId: widget.fileId);
+    if (_useEmbed) return DrivePlayer(fileId: widget.fileId, onLoaded: _onEmbedLoaded);
     return _DirectVideoView(
       url: driveDirectUrl(widget.fileId),
       autoPlay: widget.autoPlay,
       startAt: widget.startAt,
       onPosition: widget.onPosition,
       onEnded: widget.onEnded,
-      onLoadFailed: kIsWeb ? () => setState(() => _useEmbed = true) : null,
+      onLoadFailed: kIsWeb ? _fallbackToEmbed : null,
     );
   }
 }

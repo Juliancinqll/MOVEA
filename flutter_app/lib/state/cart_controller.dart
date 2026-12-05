@@ -18,6 +18,17 @@ class CartController extends ChangeNotifier {
   int get totalCents => _items.fold(0, (s, i) => s + i.lineCents);
   bool get hasProducts => _items.any((i) => i.isProduct);
 
+  /// Quita los cursos que la alumna ya tiene (comprados, regalados o por suscripción).
+  /// Devuelve los títulos quitados.
+  List<String> pruneOwned(bool Function(String courseId) owns) {
+    final removed = _items.where((i) => i.itemType == 'course' && owns(i.itemId)).toList();
+    if (removed.isEmpty) return const [];
+    _items.removeWhere(removed.contains);
+    notifyListeners();
+    _save();
+    return [for (final i in removed) i.title];
+  }
+
   /// Máximo de unidades de un mismo producto y talla por compra.
   static const maxQuantity = 10;
 

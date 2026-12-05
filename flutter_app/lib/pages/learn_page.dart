@@ -12,6 +12,7 @@ import '../state/auth_controller.dart';
 import '../state/ui_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
+import '../utils/video_url.dart';
 import '../widgets/common.dart';
 import '../widgets/states.dart';
 import '../widgets/video_view.dart';
@@ -145,12 +146,21 @@ class _LearnPageState extends State<LearnPage> {
               ? VideoView(
                   key: ValueKey(current.id),
                   url: current.videoUrl!,
-                  startAt: Duration(seconds: progress[current.id]?.positionSeconds ?? 0),
+                  startAt: isDone ? Duration.zero : Duration(seconds: progress[current.id]?.positionSeconds ?? 0),
                   onPosition: (p) => _onPosition(current, p),
+                  expectedDuration: Duration(seconds: current.durationSeconds),
                   onEnded: () => _setCompleted(current, true),
                 )
               : _LockedPlayer(courseId: course.id),
         ),
+        if (mobile && canWatch && driveFileId(current.videoUrl ?? '') != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              'Toca el video para mostrar u ocultar los controles.',
+              style: AppText.sans(size: 11, color: AppColors.muted),
+            ),
+          ),
         const SizedBox(height: 26),
         Text('CLASE ${index + 1} DE ${lessons.length}', style: AppText.kicker()),
         const SizedBox(height: 10),
@@ -166,10 +176,14 @@ class _LearnPageState extends State<LearnPage> {
                 label: isDone ? 'Completada' : 'Marcar como completada',
                 leadingIcon: isDone ? LucideIcons.checkCircle2 : LucideIcons.check,
                 variant: isDone ? MoveaButtonVariant.light : MoveaButtonVariant.wine,
-                onPressed: () => _setCompleted(current, !isDone),
+                // Una vez completada la clase ya no se puede desmarcar.
+                onPressed: isDone ? null : () => _setCompleted(current, true),
               ),
             if (prev != null) TextLink(label: 'Anterior', icon: LucideIcons.arrowLeft, onTap: () => open(prev)),
-            if (next != null) TextLink(label: 'Siguiente clase', onTap: () => open(next)),
+            if (next != null && isDone && _enrolled)
+              MoveaButton(label: 'Siguiente clase', icon: LucideIcons.arrowRight, onPressed: () => open(next))
+            else if (next != null)
+              TextLink(label: 'Siguiente clase', onTap: () => open(next)),
           ],
         ),
       ],

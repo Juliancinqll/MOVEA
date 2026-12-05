@@ -22,6 +22,7 @@ dependencies:
   youtube_player_iframe: 5.2.2
   url_launcher: ^6.3.3
   crypto: ^3.0.8
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:

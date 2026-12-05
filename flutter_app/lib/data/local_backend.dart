@@ -48,6 +48,9 @@ class LocalBackend implements Backend {
   Future<ApiResult<List<String>>> fetchStudentEnrollments(String uid) async => const ApiResult([]);
   @override
   Future<ApiResult<List<String>>> fetchAccessRequests(String uid) async => const ApiResult([]);
+
+  @override
+  Future<ApiResult<Subscription?>> fetchStudentSubscription(String uid) async => ApiResult(_readSubscription(uid));
   @override
   Future<String?> setCourseAccess(String uid, String courseId, bool active) async => 'Disponible con Firestore';
   @override

@@ -25,6 +25,9 @@ abstract class Backend {
   Future<ApiResult<List<Profile>>> fetchStudents();
   Future<ApiResult<List<String>>> fetchStudentEnrollments(String uid);
   Future<ApiResult<List<String>>> fetchAccessRequests(String uid);
+
+  /// Plan de un alumno (solo administración). null = nunca se suscribió.
+  Future<ApiResult<Subscription?>> fetchStudentSubscription(String uid);
   Future<String?> setCourseAccess(String uid, String courseId, bool active);
   Future<String?> importDemoCatalog();
 

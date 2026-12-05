@@ -55,7 +55,10 @@ Con Drive, el archivo debe estar compartido como «Cualquier persona con el enla
 intenta primero la descarga directa con su propio reproductor (sin marca de Drive, con
 reanudación y fin de clase). Si Drive no la entrega como video, en web recurre a la vista
 previa incrustada de Drive, que no informa de la posición ni del final: ahí la clase se marca
-como completada con el botón. La interfaz nunca muestra la URL.
+automáticamente tras su duración registrada más 5 segundos desde que carga el reproductor.
+Es una estimación: sigue contando durante las pausas y no detecta adelantos ni errores de Drive.
+Al salir de la clase se cancela; al volver empieza de nuevo. Sin duración registrada se usa
+el botón manual, que también sigue disponible en las demás clases. La interfaz nunca muestra la URL.
 YouTube utiliza el reproductor oficial; no requiere API key. Usa videos no listados
 con inserción habilitada. Sus enlaces pueden compartirse fuera de la app: el MVP
 no ofrece protección anticopia ni revoca enlaces ya conocidos.

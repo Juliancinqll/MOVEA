@@ -1,0 +1,41 @@
+{
+  "courses": [
+    {
+      "key": "baile-5",
+      "title": "MERENGUETÓN - Ponte fit bailando",
+      "style": "Merengue",
+      "level": "Todos los niveles",
+      "instructor_id": "drive_natalia_vanq",
+      "description": "30 minutos de baile en casa al ritmo del merengue y el reguetón, al estilo Zumba. Una clase para sudar, divertirte y ponerte fit bailando.",
+      "files": [
+        {
+          "id": "1eFINNiZVRL-SVZgQ7-pn5Q7QUU54nGr-",
+          "title": "MERENGUETÓN - Ponte fit bailando",
+          "bytes": 940085695,
+          "duration_seconds": 1894,
+          "video_url": "https://drive.google.com/file/d/1eFINNiZVRL-SVZgQ7-pn5Q7QUU54nGr-/view",
+          "image_url": "https://lh3.googleusercontent.com/d/1eFINNiZVRL-SVZgQ7-pn5Q7QUU54nGr-=w1200",
+          "asset": "assets/images/courses/1eFINNiZVRL-SVZgQ7-pn5Q7QUU54nGr-.jpg"
+        }
+      ]
+    },
+    {
+      "key": "baile-6",
+      "title": "K-POP Dance Cardio - Full Body Sweat Workout",
+      "style": "K-pop",
+      "level": "Todos los niveles",
+      "description": "20 minutos de cardio bailando al ritmo del K-pop para trabajar todo el cuerpo. Una rutina intensa para sudar y divertirte en casa.",
+      "files": [
+        {
+          "id": "1FhSFQHWB6rUuA0inCTGknrIyjxCPVP2-",
+          "title": "K-POP Dance Cardio - Full Body Sweat Workout",
+          "bytes": 267607610,
+          "duration_seconds": 1307,
+          "video_url": "https://drive.google.com/file/d/1FhSFQHWB6rUuA0inCTGknrIyjxCPVP2-/view",
+          "image_url": "https://lh3.googleusercontent.com/d/1FhSFQHWB6rUuA0inCTGknrIyjxCPVP2-=w1200",
+          "asset": "assets/images/courses/1FhSFQHWB6rUuA0inCTGknrIyjxCPVP2-.jpg"
+        }
+      ]
+    }
+  ]
+}

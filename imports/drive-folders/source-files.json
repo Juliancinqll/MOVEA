@@ -1,0 +1,51 @@
+{
+  "courses": [
+    {
+      "key": "baile-1",
+      "existing_id": "1s4T7Y4r4CufjXsRBwmR",
+      "title": "Curso de baile",
+      "files": [
+        {
+          "id": "1VAyR9GrGyiUl_6LcHecPSkYWeC7Zn-VE",
+          "title": "Aprende a bailar"
+        },
+        {
+          "id": "1zNbHCiFFwaw4PKlcOVdnE7TONjd0nFKI",
+          "title": "Aprende a bailar: clase para principiantes (1)"
+        },
+        {
+          "id": "1MdUDnG3lMPlfKVhak3jDefqPs8_fLvDf",
+          "title": "Aprende a bailar: clase para principiantes (2)"
+        },
+        {
+          "id": "13jAsPBEuIcRJ-K4_3FcjjK9iamOSUV08",
+          "title": "Cómo bailar: clase de baile fácil"
+        },
+        {
+          "id": "1Nu3vDlGsOfl7DV2CMtxk3R6n1cU-_9gB",
+          "title": "Clase de hip hop: entrena y aprende desde casa"
+        }
+      ]
+    },
+    {
+      "key": "baile-2",
+      "title": "Curso de baile 2",
+      "files": [
+        {
+          "id": "1xBYtgfl3FBJGBIkPc8yVLkKqGRYOe-jn",
+          "title": "Pop-up class: Die for you (The Weeknd)"
+        }
+      ]
+    },
+    {
+      "key": "baile-4",
+      "title": "Curso de baile 4",
+      "files": [
+        {
+          "id": "1Y9XyL98YSDeA0RSV7AEqzVUS0AO6nDb9",
+          "title": "This That de Stray Kids: tutorial paso a paso"
+        }
+      ]
+    }
+  ]
+}

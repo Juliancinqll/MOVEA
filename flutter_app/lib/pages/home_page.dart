@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -681,7 +682,7 @@ class _ShopSection extends StatelessWidget {
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Kicker('04 / Tienda Movea'),
+        const Kicker('04 / Ropa y accesorios'),
         const SizedBox(height: 20),
         EmTitle(const [('Ropa y\n', false), ('accesorios.', true)], size: _h2Size(context)),
       ],
@@ -713,13 +714,58 @@ class _ShopSection extends StatelessWidget {
 // Testimonio
 // ---------------------------------------------------------------------------
 
-class _Testimonial extends StatelessWidget {
+/// Testimonios reales de alumnas. Con más de uno, el carrusel avanza solo cada pocos segundos
+/// y los puntos permiten saltar a cualquiera. Para añadir uno, basta con sumarlo a esta lista.
+const _testimonials = <({String quote, String author})>[
+  (
+    quote: '“Movea me devolvió las ganas de bailar sin pensar en si lo estaba haciendo bien o mal. Ahora bailo para sentirme presente.”',
+    author: '— Ana, alumna de Movea',
+  ),
+];
+
+class _Testimonial extends StatefulWidget {
   const _Testimonial();
+
+  @override
+  State<_Testimonial> createState() => _TestimonialState();
+}
+
+class _TestimonialState extends State<_Testimonial> {
+  static const _interval = Duration(seconds: 6);
+  int _index = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _restartTimer();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// Reinicia la cuenta atrás (también al elegir un punto a mano, para no saltar enseguida).
+  void _restartTimer() {
+    _timer?.cancel();
+    if (_testimonials.length < 2) return;
+    _timer = Timer.periodic(_interval, (_) {
+      if (mounted) setState(() => _index = (_index + 1) % _testimonials.length);
+    });
+  }
+
+  void _select(int i) {
+    setState(() => _index = i);
+    _restartTimer();
+  }
 
   @override
   Widget build(BuildContext context) {
     final mobile = Breakpoints.isMobile(context);
     final w = MediaQuery.sizeOf(context).width;
+    final current = _testimonials[_index];
 
     return Container(
       color: AppColors.testimonialBg,
@@ -749,32 +795,46 @@ class _Testimonial extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 21),
-                    Text(
-                      '“Movea me devolvió las ganas de bailar sin pensar en si lo estaba haciendo bien o mal. Ahora bailo para sentirme presente.”',
-                      textAlign: TextAlign.center,
-                      style: AppText.serif(size: clampVw(context, 23, 3, 34), color: const Color(0xFF5D203A), height: 1.25),
-                    ),
-                    const SizedBox(height: 17),
-                    Text('— Ana, alumna desde 2022', style: AppText.sans(size: 10, color: const Color(0xFF9C7184))),
-                    const SizedBox(height: 35),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 18,
-                          height: 5,
-                          decoration: BoxDecoration(color: AppColors.rose, borderRadius: BorderRadius.circular(5)),
-                        ),
-                        for (var i = 0; i < 2; i++) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            width: 5,
-                            height: 5,
-                            decoration: const BoxDecoration(color: Color(0xFFD39BB3), shape: BoxShape.circle),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 500),
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      child: Column(
+                        key: ValueKey(_index),
+                        children: [
+                          Text(
+                            current.quote,
+                            textAlign: TextAlign.center,
+                            style: AppText.serif(size: clampVw(context, 23, 3, 34), color: const Color(0xFF5D203A), height: 1.25),
                           ),
+                          const SizedBox(height: 17),
+                          Text(current.author, style: AppText.sans(size: 10, color: const Color(0xFF9C7184))),
                         ],
-                      ],
+                      ),
                     ),
+                    const SizedBox(height: 35),
+                    if (_testimonials.length > 1)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var i = 0; i < _testimonials.length; i++)
+                            Clickable(
+                              onTap: () => _select(i),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 300),
+                                  width: i == _index ? 18 : 5,
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    color: i == _index ? AppColors.rose : const Color(0xFFD39BB3),
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                   ],
                 ),
               ),

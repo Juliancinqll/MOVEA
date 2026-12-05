@@ -1,0 +1,76 @@
+{
+  "courses": [
+    {
+      "key": "baile-1",
+      "existing_id": "1s4T7Y4r4CufjXsRBwmR",
+      "title": "Curso de baile",
+      "files": [
+        {
+          "id": "1VAyR9GrGyiUl_6LcHecPSkYWeC7Zn-VE",
+          "title": "Aprende a bailar",
+          "bytes": 41425252,
+          "duration_seconds": 850,
+          "video_url": "https://drive.google.com/file/d/1VAyR9GrGyiUl_6LcHecPSkYWeC7Zn-VE/view"
+        },
+        {
+          "id": "1zNbHCiFFwaw4PKlcOVdnE7TONjd0nFKI",
+          "title": "Aprende a bailar: clase para principiantes (1)",
+          "bytes": 258560186,
+          "duration_seconds": 776,
+          "video_url": "https://drive.google.com/file/d/1zNbHCiFFwaw4PKlcOVdnE7TONjd0nFKI/view"
+        },
+        {
+          "id": "1MdUDnG3lMPlfKVhak3jDefqPs8_fLvDf",
+          "title": "Aprende a bailar: clase para principiantes (2)",
+          "bytes": 44404211,
+          "duration_seconds": 850,
+          "video_url": "https://drive.google.com/file/d/1MdUDnG3lMPlfKVhak3jDefqPs8_fLvDf/view"
+        },
+        {
+          "id": "13jAsPBEuIcRJ-K4_3FcjjK9iamOSUV08",
+          "title": "Cómo bailar: clase de baile fácil",
+          "bytes": 254693953,
+          "duration_seconds": 773,
+          "video_url": "https://drive.google.com/file/d/13jAsPBEuIcRJ-K4_3FcjjK9iamOSUV08/view"
+        },
+        {
+          "id": "1Nu3vDlGsOfl7DV2CMtxk3R6n1cU-_9gB",
+          "title": "Clase de hip hop: entrena y aprende desde casa",
+          "bytes": 138588826,
+          "duration_seconds": 719,
+          "video_url": "https://drive.google.com/file/d/1Nu3vDlGsOfl7DV2CMtxk3R6n1cU-_9gB/view"
+        }
+      ]
+    },
+    {
+      "key": "baile-2",
+      "title": "Curso de baile 2",
+      "files": [
+        {
+          "id": "1xBYtgfl3FBJGBIkPc8yVLkKqGRYOe-jn",
+          "title": "Pop-up class: Die for you (The Weeknd)",
+          "bytes": 159012689,
+          "duration_seconds": 141,
+          "video_url": "https://drive.google.com/file/d/1xBYtgfl3FBJGBIkPc8yVLkKqGRYOe-jn/view",
+          "image_url": "https://lh3.googleusercontent.com/d/1xBYtgfl3FBJGBIkPc8yVLkKqGRYOe-jn=w1200",
+          "asset": "assets/images/courses/1xBYtgfl3FBJGBIkPc8yVLkKqGRYOe-jn.jpg"
+        }
+      ]
+    },
+    {
+      "key": "baile-4",
+      "title": "Curso de baile 4",
+      "files": [
+        {
+          "id": "1Y9XyL98YSDeA0RSV7AEqzVUS0AO6nDb9",
+          "title": "This That de Stray Kids: tutorial paso a paso",
+          "bytes": 502258659,
+          "duration_seconds": 808,
+          "video_url": "https://drive.google.com/file/d/1Y9XyL98YSDeA0RSV7AEqzVUS0AO6nDb9/view",
+          "image_url": "https://lh3.googleusercontent.com/d/1Y9XyL98YSDeA0RSV7AEqzVUS0AO6nDb9=w1200",
+          "asset": "assets/images/courses/1Y9XyL98YSDeA0RSV7AEqzVUS0AO6nDb9.jpg"
+        }
+      ]
+    }
+  ]
+}

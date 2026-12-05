@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -116,7 +117,7 @@ class _CatalogPageState extends State<CatalogPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Kicker('Catálogo Movea'),
+          const Kicker('Cursos Movea'),
           const SizedBox(height: 20),
           EmTitle(const [('Encuentra tu\n', false), ('próximo curso.', true)], size: clampVw(context, 41, 5, 66)),
           const SizedBox(height: 44),
@@ -485,7 +486,10 @@ class _PackageCardState extends State<_PackageCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(pkg.title, style: AppText.serif(size: 27, color: AppColors.wine)),
+                    Clickable(
+                      onTap: () => context.go('/package/${pkg.id}'),
+                      child: Text(pkg.title, style: AppText.serif(size: 27, color: AppColors.wine)),
+                    ),
                     if (pkg.description != null) ...[
                       const SizedBox(height: 8),
                       Text(pkg.description!, style: AppText.sans(size: 12, color: AppColors.mutedAlt, height: 1.6)),
@@ -503,6 +507,8 @@ class _PackageCardState extends State<_PackageCard> {
                           ),
                       ],
                     ),
+                    const SizedBox(height: 14),
+                    TextLink(label: 'Ver qué incluye', onTap: () => context.go('/package/${pkg.id}')),
                     const Spacer(),
                     const SizedBox(height: 20),
                     const HairLine(),

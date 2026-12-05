@@ -16,14 +16,22 @@ import '../utils/video_url.dart';
 /// de Flutter no recibiría los clics sobre un iframe). En pantalla completa, Drive
 /// usa su propio modo y el botón vuelve a verse.
 class DrivePlayer extends StatelessWidget {
-  const DrivePlayer({super.key, required this.fileId});
+  const DrivePlayer({super.key, required this.fileId, this.onLoaded});
   final String fileId;
+  final VoidCallback? onLoaded;
 
+  // En móvil el reproductor es pequeño: la tapa se reduce (sigue cubriendo el botón de Drive).
   static const _badgeWidth = 108.0;
   static const _badgeHeight = 60.0;
+  static const _badgeWidthSmall = 76.0;
+  static const _badgeHeightSmall = 46.0;
+  // En ventanas pequeñas Drive desplaza y superpone sus controles.
+  // Se escala el reproductor completo, conservando el encuadre y los controles.
+  static const _minPlayerWidth = 800.0;
 
   void _configureFrame(Object element) {
     final iframe = element as JSObject;
+    iframe.setProperty('onload'.toJS, ((JSAny? _) => onLoaded?.call()).toJS);
     iframe.setProperty('src'.toJS, driveEmbedUrl(fileId).toJS);
     iframe.setProperty('title'.toJS, 'Clase'.toJS);
     iframe.setProperty('allow'.toJS, 'autoplay; fullscreen; encrypted-media'.toJS);
@@ -33,14 +41,15 @@ class DrivePlayer extends StatelessWidget {
     style.setProperty('border'.toJS, 'none'.toJS);
     style.setProperty('width'.toJS, '100%'.toJS);
     style.setProperty('height'.toJS, '100%'.toJS);
+    style.setProperty('display'.toJS, 'block'.toJS);
+    style.setProperty('colorScheme'.toJS, 'light'.toJS);
   }
 
   void _configureBadge(Object element) {
     final badge = element as JSObject;
-    final logo = ui_web.assetManager.getAssetUrl('assets/images/logo.png');
+    final logo = ui_web.assetManager.getAssetUrl('assets/images/logo.svg');
     final cream = (AppColors.background.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
     final style = badge.getProperty<JSObject>('style'.toJS);
-    // Igual que MoveaLogo: el logo (fondo blanco) se mezcla en multiplicación con el crema.
     for (final (name, value) in [
       ('width', '100%'),
       ('height', '100%'),
@@ -48,7 +57,6 @@ class DrivePlayer extends StatelessWidget {
       ('padding', '5px 8px'),
       ('backgroundColor', '#$cream'),
       ('backgroundImage', "url('$logo')"),
-      ('backgroundBlendMode', 'multiply'),
       ('backgroundRepeat', 'no-repeat'),
       ('backgroundPosition', 'center'),
       ('backgroundSize', 'contain'),
@@ -62,20 +70,39 @@ class DrivePlayer extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final height = constraints.maxHeight;
+      if (width <= 0 || height <= 0) return const SizedBox.shrink();
+      final small = width < 600;
+      final playerWidth = width < _minPlayerWidth ? _minPlayerWidth : width;
+      final playerHeight = height * playerWidth / width;
+      return ColoredBox(
         color: Colors.black,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            HtmlElementView.fromTagName(tagName: 'iframe', onElementCreated: _configureFrame),
+            ClipRect(
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: playerWidth,
+                  height: playerHeight,
+                  child: HtmlElementView.fromTagName(tagName: 'iframe', onElementCreated: _configureFrame),
+                ),
+              ),
+            ),
             Positioned(
               top: 0,
               right: 0,
-              width: _badgeWidth,
-              height: _badgeHeight,
+              width: small ? _badgeWidthSmall : _badgeWidth,
+              height: small ? _badgeHeightSmall : _badgeHeight,
               child: HtmlElementView.fromTagName(tagName: 'div', onElementCreated: _configureBadge),
             ),
           ],
         ),
       );
+    });
+  }
 }

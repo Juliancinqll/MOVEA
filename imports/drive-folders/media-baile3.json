@@ -1,0 +1,36 @@
+{
+  "courses": [
+    {
+      "key": "baile-3",
+      "title": "ROCKSTAR de Lisa - paso a paso",
+      "style": "Coreografía",
+      "level": "Todos los niveles",
+      "description": "Aprende la coreografía de ROCKSTAR de Lisa paso a paso y en español: el tutorial completo, la segunda parte (principio del rap) y un repaso con música para practicar.",
+      "files": [
+        {
+          "id": "15tiX2NNcGXPjYc0C0NEOctY9ESw4_6kE",
+          "title": "Tutorial ROCKSTAR de Lisa: paso a paso en español",
+          "bytes": 77628521,
+          "duration_seconds": 554,
+          "video_url": "https://drive.google.com/file/d/15tiX2NNcGXPjYc0C0NEOctY9ESw4_6kE/view",
+          "image_url": "https://lh3.googleusercontent.com/d/15tiX2NNcGXPjYc0C0NEOctY9ESw4_6kE=w1200",
+          "asset": "assets/images/courses/15tiX2NNcGXPjYc0C0NEOctY9ESw4_6kE.jpg"
+        },
+        {
+          "id": "1CU83FqsO_1Df7WAGRDbNTNI3KDCYfS7Q",
+          "title": "Tutorial ROCKSTAR - Parte 2 (principio del rap)",
+          "bytes": 195606357,
+          "duration_seconds": 1509,
+          "video_url": "https://drive.google.com/file/d/1CU83FqsO_1Df7WAGRDbNTNI3KDCYfS7Q/view"
+        },
+        {
+          "id": "16yLCmmqh5vI5TYOAORhHFmKr1OwDHF4o",
+          "title": "Repaso con música: principio del rap",
+          "bytes": 84975899,
+          "duration_seconds": 263,
+          "video_url": "https://drive.google.com/file/d/16yLCmmqh5vI5TYOAORhHFmKr1OwDHF4o/view"
+        }
+      ]
+    }
+  ]
+}

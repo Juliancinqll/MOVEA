@@ -77,7 +77,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
     final library = context.watch<LibraryController>();
     final mobile = Breakpoints.isMobile(context);
 
-    // Curso con la clase vista más recientemente → banner "Continúa".
+    // Curso con la clase vista más recientemente: continuar o volver a ver.
     _OwnedCourse? resume;
     CourseProgress? resumeProgress;
     DateTime? resumeAt;
@@ -145,6 +145,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
               _ResumeBanner(
                 course: resume.course,
                 lesson: resumeProgress.lastViewed!,
+                completed: library.progress[resumeProgress.lastViewed!.id]?.completed ?? false,
                 progress: resumeProgress,
                 mobile: mobile,
                 onTap: () => _open(resume!.course, resumeProgress!.lastViewed),
@@ -186,6 +187,7 @@ class _ResumeBanner extends StatelessWidget {
   const _ResumeBanner({
     required this.course,
     required this.lesson,
+    required this.completed,
     required this.progress,
     required this.mobile,
     required this.onTap,
@@ -193,6 +195,7 @@ class _ResumeBanner extends StatelessWidget {
 
   final Course course;
   final Lesson lesson;
+  final bool completed;
   final CourseProgress progress;
   final bool mobile;
   final VoidCallback onTap;
@@ -202,7 +205,7 @@ class _ResumeBanner extends StatelessWidget {
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Kicker('Continúa donde lo dejaste', light: true),
+        Kicker(completed ? 'Clase completada' : 'Continúa donde lo dejaste', light: true),
         const SizedBox(height: 14),
         Text(lesson.title, style: AppText.display(mobile ? 28 : 34, color: Colors.white, height: 1.1)),
         const SizedBox(height: 6),
@@ -220,7 +223,7 @@ class _ResumeBanner extends StatelessWidget {
       ],
     );
     final button = MoveaButton(
-      label: 'Continuar clase',
+      label: completed ? 'Volver a ver' : 'Continuar clase',
       leadingIcon: Icons.play_arrow_rounded,
       variant: MoveaButtonVariant.light,
       onPressed: onTap,

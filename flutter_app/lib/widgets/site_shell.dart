@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -10,7 +13,7 @@ import '../theme/app_theme.dart';
 import 'cart_drawer.dart';
 import 'common.dart';
 
-const _logoAsset = 'assets/images/logo.png';
+const _logoAsset = 'assets/images/logo.svg';
 
 /// Permite a las páginas hacer scroll suave a una sección (`scrollIntoView`).
 class ShellScroll extends InheritedWidget {
@@ -31,25 +34,31 @@ void scrollToSection(GlobalKey key) {
   }
 }
 
-/// Logo con `mix-blend-mode: multiply` sobre el fondo crema.
+/// Logo horizontal de Movea (SVG vectorial, ratio ~2.4:1): se ve nítido a cualquier tamaño.
 class MoveaLogo extends StatelessWidget {
-  const MoveaLogo({super.key, this.width = 132});
+  const MoveaLogo({super.key, this.width = 150});
   final double width;
 
   @override
-  Widget build(BuildContext context) => Image.asset(
+  Widget build(BuildContext context) => SvgPicture.asset(
         _logoAsset,
         width: width,
         fit: BoxFit.contain,
-        color: AppColors.background,
-        colorBlendMode: BlendMode.multiply,
-        semanticLabel: 'Movea — baila, conecta, vive',
+        semanticsLabel: 'Movea — baila, conecta, vive',
       );
 }
 
 /// El navbar completo necesita más ancho que el breakpoint de 780px
 /// cuando hay sesión de admin; por debajo de este ancho se usa el menú hamburguesa.
-bool _compactNav(BuildContext context) => MediaQuery.sizeOf(context).width <= 980;
+bool _compactNav(BuildContext context) {
+  final auth = context.read<AuthController>();
+  final width = MediaQuery.sizeOf(context).width;
+  // Con sesión el menú tiene más enlaces ("Mis cursos", "Administración"): se pasa antes al menú hamburguesa.
+  return width <= (auth.isAdmin ? 1400 : auth.profile != null ? 1280 : 1100);
+}
+
+/// Ancho que necesita el navbar de escritorio con todos sus enlaces.
+double _navNeededWidth(AuthController auth) => auth.isAdmin ? 1340 : (auth.profile != null ? 1240 : 1180);
 
 /// Shell común a todas las rutas: Header + página + Footer, carrito y toast.
 class SiteShell extends StatefulWidget {
@@ -282,25 +291,31 @@ class _Navbar extends StatelessWidget {
 
     return Container(
       height: mobile ? 70 : 80,
-      padding: EdgeInsets.symmetric(horizontal: pagePadding(context)),
+      // Alineado con el contenido (1180 px); si los enlaces no caben, usa algo más de ancho.
+      padding: EdgeInsets.symmetric(
+        horizontal: math.min(
+          pagePadding(context),
+          math.max(24.0, (MediaQuery.sizeOf(context).width - _navNeededWidth(auth)) / 2),
+        ),
+      ),
       color: AppColors.background,
       child: Row(
         children: [
           Clickable(
             onTap: () => onGo('/'),
             child: SizedBox(
-              width: mobile ? 112 : 132,
+              width: mobile ? 124 : 156,
               height: mobile ? 62 : 72,
-              child: MoveaLogo(width: mobile ? 112 : 132),
+              child: Align(alignment: Alignment.centerLeft, child: MoveaLogo(width: mobile ? 124 : 156)),
             ),
           ),
           const Spacer(),
           if (!compact) ...[
             _NavLink('Inicio', active: _isActive(location, 'home'), onTap: () => onGo('/')),
             const SizedBox(width: 26),
-            _NavLink('Catálogo', active: _isActive(location, 'catalog'), onTap: () => onGo('/catalog')),
+            _NavLink('Cursos', active: _isActive(location, 'catalog'), onTap: () => onGo('/catalog')),
             const SizedBox(width: 26),
-            _NavLink('Tienda', active: _isActive(location, 'shop'), onTap: () => onGo('/shop')),
+            _NavLink('Ropa y accesorios', active: _isActive(location, 'shop'), onTap: () => onGo('/shop')),
             const SizedBox(width: 26),
             _NavLink('Planes', active: _isActive(location, 'subscription'), onTap: () => onGo('/subscription')),
             if (profile != null) ...[
@@ -521,9 +536,9 @@ class _MobileMenu extends StatelessWidget {
         children: [
           _NavLink('Inicio', active: _isActive(location, 'home'), onTap: () => onGo('/')),
           const SizedBox(height: 20),
-          _NavLink('Catálogo', active: _isActive(location, 'catalog'), onTap: () => onGo('/catalog')),
+          _NavLink('Cursos', active: _isActive(location, 'catalog'), onTap: () => onGo('/catalog')),
           const SizedBox(height: 20),
-          _NavLink('Tienda', active: _isActive(location, 'shop'), onTap: () => onGo('/shop')),
+          _NavLink('Ropa y accesorios', active: _isActive(location, 'shop'), onTap: () => onGo('/shop')),
           const SizedBox(height: 20),
           _NavLink('Planes', active: _isActive(location, 'subscription'), onTap: () => onGo('/subscription')),
           if (profile != null) ...[
@@ -671,7 +686,7 @@ class _Footer extends StatelessWidget {
     final brand = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const MoveaLogo(width: 128),
+        const MoveaLogo(width: 160),
         const SizedBox(height: 19),
         Text('Una comunidad para bailar,\nconectar y vivir.',
             style: AppText.serif(size: 14, color: const Color(0xFFA27D8D), height: 1.5)),
@@ -680,7 +695,7 @@ class _Footer extends StatelessWidget {
 
     final columns = <Widget>[
       _FooterColumn(title: 'Explora', links: [
-        ('Catálogo', () => onGo('/catalog')),
+        ('Cursos', () => onGo('/catalog')),
         ('Inicio', () => onGo('/')),
         if (profile != null) ('Mis cursos', () => onGo('/my-courses')),
       ]),

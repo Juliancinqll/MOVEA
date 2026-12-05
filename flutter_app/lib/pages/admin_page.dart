@@ -189,7 +189,7 @@ class _AdminPageState extends State<AdminPage> {
               if (Api.backend.manualEnrollment) 'Alumnos y accesos',
               if (Api.backend.manualEnrollment) 'Pagos',
               'Promociones',
-              'Tienda (${_products.length})',
+              'Ropa y accesorios (${_products.length})',
             ],
             selected: _tab,
             onSelect: (i) => setState(() => _tab = i),

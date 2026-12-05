@@ -125,7 +125,7 @@ void main() {
         MultiProvider(providers: appProviders(backend, CartController()), child: const MoveaApp()));
     go(tester, '/');
     await settle(tester);
-    expect(find.text('04 / TIENDA MOVEA'), findsOneWidget);
+    expect(find.text('04 / ROPA Y ACCESORIOS'), findsOneWidget);
     expect(find.text('Camiseta Móvea'), findsOneWidget);
     expect(find.text('Borrador secreto'), findsNothing);
     expect(find.text('S/ 59.90'), findsOneWidget);

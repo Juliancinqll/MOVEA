@@ -135,7 +135,7 @@ class PromoCardConfig {
     required this.textColor,
   });
 
-  static const links = {'/catalog': 'Catálogo', '/subscription': 'Planes'};
+  static const links = {'/catalog': 'Cursos', '/subscription': 'Planes'};
 
   PromoCardConfig copyWith({
     bool? enabled,
