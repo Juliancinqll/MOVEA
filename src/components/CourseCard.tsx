@@ -51,7 +51,7 @@ export function CourseCard({
       <div className="course-info">
         <span>{course.level} · {course.style}</span>
         <h3>{course.title}</h3>
-        <p>{course.instructors?.name || 'Móvea'}</p>
+        <p>{course.instructors?.name || 'Movea'}</p>
         <div className="course-meta-row">
           {course.duration_text && <span className="meta-chip"><Clock3 size={12} /> {course.duration_text}</span>}
         </div>

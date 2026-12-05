@@ -78,7 +78,7 @@ export function CatalogPage() {
     <main className="section-wrap" style={{ padding: '50px 0 100px' }}>
       <div className="catalog-header">
         <div>
-          <div className="section-kicker">Catálogo Móvea</div>
+          <div className="section-kicker">Catálogo Movea</div>
           <h1 className="catalog-title">Encuentra tu<br /><em>próximo curso.</em></h1>
         </div>
       </div>

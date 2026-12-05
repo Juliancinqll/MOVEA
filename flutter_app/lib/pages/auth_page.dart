@@ -6,6 +6,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../state/auth_controller.dart';
+import '../state/cart_controller.dart';
+import '../state/promo_controller.dart';
+import '../state/ui_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 
@@ -89,7 +92,7 @@ class _AuthPageState extends State<AuthPage> {
           setState(() => _error = _translateError(signUpErr));
           return;
         }
-        router.go('/catalog');
+        _afterLogin(router, newAccount: true);
       case _Mode.signin:
         final signInErr = await auth.signIn(email, password);
         if (!mounted) return;
@@ -98,8 +101,21 @@ class _AuthPageState extends State<AuthPage> {
           setState(() => _error = _translateError(signInErr));
           return;
         }
-        router.go('/');
+        _afterLogin(router, newAccount: false);
     }
+  }
+
+  /// Tras entrar: si venía con el carrito lleno vuelve a pagar (la promoción se asigna sola ahí);
+  /// una cuenta nueva recibe la bienvenida con la promoción de primera clase.
+  void _afterLogin(GoRouter router, {required bool newAccount}) {
+    final hasCart = context.read<CartController>().items.isNotEmpty;
+    if (newAccount && context.read<PromoController>().settings.firstFreeEnabled) {
+      context.read<UiController>().showToast(
+            '¡Bienvenida a MOVEA! Tu primer curso va gratis: se aplica solo al pagar.',
+            duration: const Duration(seconds: 5),
+          );
+    }
+    router.go(hasCart ? '/cart' : (newAccount ? '/catalog' : '/'));
   }
 
   Future<void> _google() async {
@@ -120,7 +136,7 @@ class _AuthPageState extends State<AuthPage> {
       return;
     }
     // Si cerró la ventana de Google no hay sesión: se queda en esta pantalla.
-    if (auth.isLoggedIn) router.go(signup ? '/catalog' : '/');
+    if (auth.isLoggedIn) _afterLogin(router, newAccount: signup);
   }
 
   void _fillDemo(bool admin) {

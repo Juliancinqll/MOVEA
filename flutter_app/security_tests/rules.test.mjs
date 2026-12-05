@@ -129,22 +129,31 @@ test('unknown collections remain denied', async () => {
 });
 
 const inDays = d => Timestamp.fromMillis(Date.now() + d * 86400000);
-const sub = (paid, first, days = 30) => ({status: 'active', paid_cents: paid, first_month_discount: first,
+const sub = (paid, first, days = 30, plan = 'monthly') => ({status: 'active', plan, paid_cents: paid, first_month_discount: first,
   current_period_end: inDays(days), updated_at: serverTimestamp()});
 test('subscription: discounted first month only once, renewal at full price', async () => {
   const ref = doc(alice, 'users/alice/subscription/current');
   await assertFails(setDoc(ref, sub(1, true)));                 // precio inventado
-  await assertFails(setDoc(ref, sub(4900, false)));             // primera vez sin descuento no es creación válida
-  await assertFails(setDoc(ref, sub(2450, true, 400)));         // periodo demasiado largo
-  await assertFails(setDoc(doc(alice, 'users/bob/subscription/current'), sub(2450, true)));
-  await assertSucceeds(setDoc(ref, sub(2450, true)));
-  await assertFails(setDoc(ref, sub(2450, true)));              // el descuento no se repite
-  await assertSucceeds(setDoc(ref, sub(4900, false)));          // renovar a precio completo
+  await assertFails(setDoc(ref, sub(2990, false)));             // primera vez sin descuento no es creación válida
+  await assertFails(setDoc(ref, sub(1495, true, 400)));         // periodo demasiado largo
+  await assertFails(setDoc(doc(alice, 'users/bob/subscription/current'), sub(1495, true)));
+  await assertSucceeds(setDoc(ref, sub(1495, true)));
+  await assertFails(setDoc(ref, sub(1495, true)));              // el descuento no se repite
+  await assertSucceeds(setDoc(ref, sub(2990, false)));          // renovar a precio completo
   await assertFails(deleteDoc(ref));                            // no se puede borrar para repetir el descuento
+});
+test('subscription: Movea Plus has its own price and never carries the first-month discount', async () => {
+  const ref = doc(alice, 'users/alice/subscription/current');
+  await assertFails(setDoc(ref, sub(5990, true, 30, 'plus')));  // Plus no lleva descuento
+  await assertFails(setDoc(ref, sub(2990, false, 30, 'plus'))); // precio del plan mensual no vale para Plus
+  await assertFails(setDoc(ref, sub(5990, false, 30, 'vip')));  // plan inventado
+  await assertSucceeds(setDoc(ref, sub(5990, false, 30, 'plus')));
+  await assertSucceeds(setDoc(ref, sub(5990, false, 30, 'plus'))); // renovar Plus
+  await assertFails(setDoc(ref, sub(1495, true)));              // y el descuento del mes ya no se puede crear
 });
 test('subscription: cancel only flips status; other users cannot read it', async () => {
   const ref = doc(alice, 'users/alice/subscription/current');
-  await assertSucceeds(setDoc(ref, sub(2450, true)));
+  await assertSucceeds(setDoc(ref, sub(1495, true)));
   await assertFails(updateDoc(ref, {status: 'canceled', current_period_end: inDays(300), updated_at: serverTimestamp()}));
   await assertSucceeds(updateDoc(ref, {status: 'canceled', updated_at: serverTimestamp()}));
   await assertFails(getDoc(doc(bob, 'users/alice/subscription/current')));
@@ -154,13 +163,13 @@ test('subscription: grants paid lesson videos while valid, not otherwise', async
   await assertFails(getDoc(doc(alice, 'lesson_videos/paid')));
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), 'users/alice/subscription/current'),
-      {status: 'active', paid_cents: 2450, first_month_discount: true, current_period_end: inDays(10), updated_at: Timestamp.now()});
+      {status: 'active', plan: 'monthly', paid_cents: 1495, first_month_discount: true, current_period_end: inDays(10), updated_at: Timestamp.now()});
   });
   await assertSucceeds(getDoc(doc(alice, 'lesson_videos/paid')));
   await assertFails(getDoc(doc(bob, 'lesson_videos/paid')));
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), 'users/alice/subscription/current'),
-      {status: 'active', paid_cents: 2450, first_month_discount: true, current_period_end: inDays(-1), updated_at: Timestamp.now()});
+      {status: 'active', plan: 'monthly', paid_cents: 1495, first_month_discount: true, current_period_end: inDays(-1), updated_at: Timestamp.now()});
   });
   await assertFails(getDoc(doc(alice, 'lesson_videos/paid')));
 });
@@ -168,7 +177,7 @@ test('subscription: grants paid lesson videos while valid, not otherwise', async
 const card = n => ({[`card${n}_enabled`]: true, [`card${n}_title`]: 'TITULO', [`card${n}_text`]: 'texto', [`card${n}_action`]: 'Ir',
   [`card${n}_link`]: '/catalog', [`card${n}_bg`]: '#FF4F8B', [`card${n}_brand`]: '#3D1126',
   [`card${n}_title_color`]: '#3D1126', [`card${n}_text_color`]: '#FFFFFF'});
-const promo = (over = {}) => ({monthly_price_cents: 6000, first_month_percent_off: 25, first_month_cents: 4500, first_free_enabled: true,
+const promo = (over = {}) => ({monthly_price_cents: 6000, plus_price_cents: 9000, first_month_percent_off: 25, first_month_cents: 4500, first_free_enabled: true,
   ...card(1), ...card(2), updated_at: serverTimestamp(), updated_by: 'admin', ...over});
 test('promo settings: public read, admin-only valid writes', async () => {
   await assertSucceeds(setDoc(doc(admin, 'settings/promotions'), promo()));
@@ -181,6 +190,7 @@ test('promo settings: public read, admin-only valid writes', async () => {
   await assertFails(setDoc(doc(admin, 'settings/promotions'), promo({card2_link: 'https://evil.example'})));
   await assertFails(setDoc(doc(admin, 'settings/promotions'), promo({first_month_percent_off: 101})));
   await assertFails(setDoc(doc(admin, 'settings/promotions'), promo({monthly_price_cents: 5})));
+  await assertFails(setDoc(doc(admin, 'settings/promotions'), promo({plus_price_cents: 5})));
   await assertFails(setDoc(doc(admin, 'settings/promotions'), promo({first_month_cents: 1})));       // no coincide con el %
   await assertFails(setDoc(doc(admin, 'settings/promotions'), promo({card1_title: ''})));
   await assertFails(setDoc(doc(admin, 'settings/promotions'), promo({extra: 'x'})));
@@ -189,10 +199,12 @@ test('promo settings: public read, admin-only valid writes', async () => {
 test('subscription prices follow the configured promo settings', async () => {
   await assertSucceeds(setDoc(doc(admin, 'settings/promotions'), promo()));
   const ref = doc(alice, 'users/alice/subscription/current');
-  await assertFails(setDoc(ref, sub(2450, true)));              // precio por defecto ya no vale
+  await assertFails(setDoc(ref, sub(1495, true)));              // precio por defecto ya no vale
   await assertSucceeds(setDoc(ref, sub(4500, true)));           // primer mes configurado
-  await assertFails(setDoc(ref, sub(4900, false)));             // renovación al precio viejo
+  await assertFails(setDoc(ref, sub(2990, false)));             // renovación al precio viejo
   await assertSucceeds(setDoc(ref, sub(6000, false)));          // renovación al precio configurado
+  await assertFails(setDoc(ref, sub(5990, false, 30, 'plus')));  // Plus al precio por defecto ya no vale
+  await assertSucceeds(setDoc(ref, sub(9000, false, 30, 'plus'))); // Plus al precio configurado
 });
 
 const product = published => ({name: 'Camiseta', description: 'x', category: 'ropa', price_cents: 5990,

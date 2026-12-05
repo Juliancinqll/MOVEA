@@ -33,6 +33,9 @@ class LibraryController extends ChangeNotifier {
   int _request = 0;
   bool _disposed = false;
 
+  /// Primer mes con descuento pendiente: solo si nunca se ha suscrito.
+  bool get firstMonthEligible => subscription == null;
+
   /// Suscripción vigente: da acceso a todos los cursos.
   bool get subscribed => subscription?.isActive ?? false;
 

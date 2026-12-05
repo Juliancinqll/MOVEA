@@ -97,7 +97,9 @@ abstract class Backend {
   Future<ApiResult<Subscription?>> fetchSubscription();
 
   /// Suscribe o renueva (pago simulado). El primer mes lleva descuento.
-  Future<String?> subscribe();
+  /// Activa un plan ([SubscriptionPlan.monthly] o [SubscriptionPlan.plus]). El descuento del
+  /// primer mes es solo del plan mensual y solo la primera vez.
+  Future<String?> subscribe({String plan = SubscriptionPlan.monthly});
 
   /// Cancela la renovación; el acceso sigue hasta que termine el periodo pagado.
   Future<String?> cancelSubscription();

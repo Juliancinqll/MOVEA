@@ -106,4 +106,29 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('el inicio muestra la sección de tienda con los productos publicados', (tester) async {
+    tester.view.physicalSize = const Size(1440, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final backend = LocalBackend();
+    await tester.runAsync(() async {
+      await backend.init();
+      await backend.signIn('admin@movea.dance', 'admin123');
+      await backend.saveProduct(const Product(
+          id: '', name: 'Camiseta Móvea', priceCents: 5990, sizes: ['S', 'M'], stock: {'S': 1, 'M': 2}));
+      await backend.saveProduct(const Product(id: '', name: 'Borrador secreto', isPublished: false, stock: {'Única': 1}));
+      await backend.signIn('alumno@movea.dance', 'alumno123');
+    });
+    Api.backend = backend;
+    await tester.pumpWidget(
+        MultiProvider(providers: appProviders(backend, CartController()), child: const MoveaApp()));
+    go(tester, '/');
+    await settle(tester);
+    expect(find.text('04 / TIENDA MOVEA'), findsOneWidget);
+    expect(find.text('Camiseta Móvea'), findsOneWidget);
+    expect(find.text('Borrador secreto'), findsNothing);
+    expect(find.text('S/ 59.90'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

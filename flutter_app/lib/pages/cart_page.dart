@@ -290,6 +290,7 @@ class _Summary extends StatelessWidget {
             ],
           ),
           PromoDiscountRow(pricing),
+          const PromoGuestNote(),
           const SizedBox(height: 14),
           Row(
             children: [

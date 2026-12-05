@@ -1,4 +1,4 @@
-# Móvea — Escuela online de danza
+# Movea — Escuela online de danza
 
 | Carpeta         | Qué es                                                         |
 |-----------------|----------------------------------------------------------------|
@@ -18,8 +18,12 @@ flutter pub get
 flutter run -d chrome
 ```
 
-No necesita backend ni credenciales. Usa un backend local con datos de ejemplo.
-Cuentas de prueba: `alumno@movea.dance` / `alumno123` y `admin@movea.dance` / `admin123`. La pantalla de login las rellena con un botón.
+El login usa Firebase Authentication del proyecto `movea-server`. Activa
+**Authentication → Método de acceso → Correo electrónico/contraseña** en Firebase
+y crea una cuenta desde la app. Las cuentas demo locales no sirven para este login.
+El catálogo, los roles, las solicitudes, las inscripciones y el progreso usan Firestore.
+Los videos pueden reproducirse desde YouTube. Los accesos se habilitan manualmente.
+Sigue la [configuración paso a paso](flutter_app/FIREBASE_SETUP.md) antes de usar la app.
 
 Si `flutter` no se reconoce, agrégalo al PATH (una vez) y abre una terminal nueva:
 
@@ -29,4 +33,6 @@ Si `flutter` no se reconoce, agrégalo al PATH (una vez) y abre una terminal nue
 
 ## Backend
 
-El backend será **Firebase** (pendiente). La app ya tiene la interfaz `Backend` (`flutter_app/lib/data/backend.dart`). Para conectarlo basta con crear `FirebaseBackend` y cambiar una línea en `main.dart`. Los pasos y el modelo de Firestore sugerido están en la [guía](flutter_app/README.md#3-backend-hoy-local-mañana-firebase).
+`FirebaseBackend` usa Authentication y Firestore con reglas por rol. Administración
+gestiona el catálogo y habilita cursos; los alumnos solicitan acceso y guardan su avance.
+No se procesan pagos automáticos. Las fotos de perfil subidas siguen siendo locales.

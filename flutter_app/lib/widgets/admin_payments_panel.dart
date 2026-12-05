@@ -10,7 +10,7 @@ import 'admin_forms.dart';
 import 'common.dart';
 import 'states.dart';
 
-/// Administración → Pagos: suscripciones (activar / cancelar) y compras de los alumnos.
+/// Administración → Pagos: planes (activar / cancelar) y compras de los alumnos.
 class AdminPaymentsPanel extends StatefulWidget {
   const AdminPaymentsPanel({super.key});
 
@@ -51,10 +51,10 @@ class _AdminPaymentsPanelState extends State<AdminPaymentsPanel> {
   Future<void> _toggle(StudentSubscription row, bool activate) async {
     final ok = await confirmAction(
       context,
-      title: activate ? 'Activar suscripción' : 'Cancelar suscripción',
+      title: activate ? 'Activar plan' : 'Cancelar plan',
       message: '${row.student.email}\n\n'
-          '${activate ? 'Tendrá acceso a todos los cursos por ${Promotions.periodDays} días, sin cobro. Esta acción no procesa ningún pago.' : 'Perderá el acceso a los cursos de la suscripción ahora mismo.'}',
-      confirmLabel: activate ? 'Activar' : 'Cancelar suscripción',
+          '${activate ? 'Tendrá acceso a todos los cursos por ${Promotions.periodDays} días, sin cobro. Esta acción no procesa ningún pago.' : 'Perderá el acceso a los cursos del plan ahora mismo.'}',
+      confirmLabel: activate ? 'Activar' : 'Cancelar plan',
       icon: activate ? LucideIcons.userCheck : LucideIcons.userX,
     );
     if (!ok || !mounted) return;
@@ -87,11 +87,12 @@ class _AdminPaymentsPanelState extends State<AdminPaymentsPanel> {
   }
 
   String _status(Subscription? s) {
-    if (s == null) return 'Sin suscripción';
-    if (!s.isActive) return 'Vencida el ${formatDate(s.currentPeriodEnd)}';
+    if (s == null) return 'Sin plan';
+    final plan = SubscriptionPlan.label(s.plan);
+    if (!s.isActive) return '$plan · vencido el ${formatDate(s.currentPeriodEnd)}';
     return s.canceled
-        ? 'Cancelada · acceso hasta el ${formatDate(s.currentPeriodEnd)}'
-        : 'Activa hasta el ${formatDate(s.currentPeriodEnd)}';
+        ? '$plan · cancelado, acceso hasta el ${formatDate(s.currentPeriodEnd)}'
+        : '$plan · activo hasta el ${formatDate(s.currentPeriodEnd)}';
   }
 
   Widget _tabButton(String label, bool selected, VoidCallback onTap) => Padding(
@@ -125,12 +126,12 @@ class _AdminPaymentsPanelState extends State<AdminPaymentsPanel> {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(
-        'Pagos simulados: aquí se registran las compras y suscripciones, pero no se cobra dinero real.',
+        'Pagos simulados: aquí se registran las compras y planes, pero no se cobra dinero real.',
         style: AppText.sans(size: 13, color: AppColors.mutedAlt, height: 1.6),
       ),
       const SizedBox(height: 12),
       Text(
-        '$activeCount ${activeCount == 1 ? 'suscripción activa' : 'suscripciones activas'} · '
+        '$activeCount ${activeCount == 1 ? 'plan activo' : 'planes activos'} · '
         '${_purchases.length} ${_purchases.length == 1 ? 'compra' : 'compras'} · ${formatPrice(revenue)} registrados',
         style: AppText.sans(size: 12, color: AppColors.wine, weight: FontWeight.w600),
       ),
@@ -142,7 +143,7 @@ class _AdminPaymentsPanelState extends State<AdminPaymentsPanel> {
       if (_error != null) ErrorState(message: _error!, onRetry: _load),
       const SizedBox(height: 14),
       Row(children: [
-        _tabButton('Suscripciones', !_showPurchases, () => setState(() => _showPurchases = false)),
+        _tabButton('Planes', !_showPurchases, () => setState(() => _showPurchases = false)),
         _tabButton('Compras', _showPurchases, () => setState(() => _showPurchases = true)),
       ]),
       const SizedBox(height: 16),

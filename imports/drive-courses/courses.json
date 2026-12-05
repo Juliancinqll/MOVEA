@@ -1,0 +1,169 @@
+{
+  "instructors": [
+    {
+      "id": "drive_natalia_vanq",
+      "data": {
+        "name": "Natalia Vanq",
+        "bio": null,
+        "avatar_url": null
+      }
+    },
+    {
+      "id": "drive_tami_tutoriales",
+      "data": {
+        "name": "Tami Tutoriales",
+        "bio": null,
+        "avatar_url": null
+      }
+    }
+  ],
+  "courses": [
+    {
+      "id": "drive_13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm",
+      "source_id": "13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm",
+      "records": [
+        {
+          "path": "courses/drive_13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm",
+          "data": {
+            "title": "Ponte fit bailando salsa y merengue",
+            "description": "Clase de baile de salsa y merengue con Natalia Vanq para practicar en casa.",
+            "style": "Salsa y merengue",
+            "level": "Todos los niveles",
+            "price_cents": 2000,
+            "image_url": "https://lh3.googleusercontent.com/d/13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm=w1200",
+            "sample_video_url": null,
+            "instructor_id": "drive_natalia_vanq",
+            "duration_text": "36 min 34 s",
+            "is_featured": false,
+            "is_published": true,
+            "sort_order": 1
+          }
+        },
+        {
+          "path": "modules/drive_13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm_module",
+          "data": {
+            "course_id": "drive_13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm",
+            "title": "Clase completa",
+            "sort_order": 0
+          }
+        },
+        {
+          "path": "lessons/drive_13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm_lesson",
+          "data": {
+            "course_id": "drive_13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm",
+            "module_id": "drive_13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm_module",
+            "title": "Ponte fit bailando salsa y merengue",
+            "duration_seconds": 2194,
+            "is_free_sample": false,
+            "sort_order": 0
+          }
+        },
+        {
+          "path": "lesson_videos/drive_13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm_lesson",
+          "data": {
+            "course_id": "drive_13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm",
+            "video_url": "https://drive.google.com/file/d/13cM0WWW1OogUdH-G5kFUaw2Cw9Zldgsm/view"
+          }
+        }
+      ]
+    },
+    {
+      "id": "drive_1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp",
+      "source_id": "1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp",
+      "records": [
+        {
+          "path": "courses/drive_1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp",
+          "data": {
+            "title": "BAD de ATEEZ - Paso a paso",
+            "description": "Tutorial paso a paso de BAD de ATEEZ, por Tami Tutoriales.",
+            "style": "Coreografía",
+            "level": "Todos los niveles",
+            "price_cents": 2000,
+            "image_url": "https://lh3.googleusercontent.com/d/1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp=w1200",
+            "sample_video_url": null,
+            "instructor_id": "drive_tami_tutoriales",
+            "duration_text": "22 min 34 s",
+            "is_featured": false,
+            "is_published": true,
+            "sort_order": 2
+          }
+        },
+        {
+          "path": "modules/drive_1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp_module",
+          "data": {
+            "course_id": "drive_1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp",
+            "title": "Clase completa",
+            "sort_order": 0
+          }
+        },
+        {
+          "path": "lessons/drive_1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp_lesson",
+          "data": {
+            "course_id": "drive_1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp",
+            "module_id": "drive_1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp_module",
+            "title": "BAD de ATEEZ - Paso a paso",
+            "duration_seconds": 1354,
+            "is_free_sample": false,
+            "sort_order": 0
+          }
+        },
+        {
+          "path": "lesson_videos/drive_1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp_lesson",
+          "data": {
+            "course_id": "drive_1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp",
+            "video_url": "https://drive.google.com/file/d/1zXSATPMr3wkDxqYkmUtSWmOlHVZXKiRp/view"
+          }
+        }
+      ]
+    },
+    {
+      "id": "drive_1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0",
+      "source_id": "1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0",
+      "records": [
+        {
+          "path": "courses/drive_1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0",
+          "data": {
+            "title": "GABRIELA de KATSEYE - Paso a paso",
+            "description": "Tutorial paso a paso en español de GABRIELA de KATSEYE, por Tami Tutoriales.",
+            "style": "Coreografía",
+            "level": "Todos los niveles",
+            "price_cents": 2000,
+            "image_url": "https://lh3.googleusercontent.com/d/1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0=w1200",
+            "sample_video_url": null,
+            "instructor_id": "drive_tami_tutoriales",
+            "duration_text": "17 min 2 s",
+            "is_featured": false,
+            "is_published": true,
+            "sort_order": 3
+          }
+        },
+        {
+          "path": "modules/drive_1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0_module",
+          "data": {
+            "course_id": "drive_1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0",
+            "title": "Clase completa",
+            "sort_order": 0
+          }
+        },
+        {
+          "path": "lessons/drive_1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0_lesson",
+          "data": {
+            "course_id": "drive_1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0",
+            "module_id": "drive_1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0_module",
+            "title": "GABRIELA de KATSEYE - Paso a paso",
+            "duration_seconds": 1022,
+            "is_free_sample": false,
+            "sort_order": 0
+          }
+        },
+        {
+          "path": "lesson_videos/drive_1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0_lesson",
+          "data": {
+            "course_id": "drive_1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0",
+            "video_url": "https://drive.google.com/file/d/1F973IsNzZaMFeRG2ZwuRbUTJihOeQch0/view"
+          }
+        }
+      ]
+    }
+  ]
+}

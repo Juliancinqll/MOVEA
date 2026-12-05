@@ -1,5 +1,5 @@
 /*
-# Móvea — Seed catalog data
+# Movea — Seed catalog data
 
 Populates the catalog with 4 instructors, 6 courses (each with 2-3 modules and several lessons),
 and 2 packages that bundle courses. Uses fixed UUIDs for reproducibility on rebuilds.

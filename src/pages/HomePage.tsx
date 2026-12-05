@@ -40,7 +40,7 @@ export function HomePage() {
           <p className="hero-text">Aprende, mejora y disfruta del baile desde donde estés. Clases que te invitan a volver a ti.</p>
           <div className="hero-actions">
             <button className="button button-dark" onClick={() => navigate('/catalog')}>Explora las clases <ArrowDownRight size={18} /></button>
-            <button className="play-link" onClick={() => scrollTo('metodo')}><span className="play-icon"><Play size={12} fill="currentColor" /></span> Conoce Móvea</button>
+            <button className="play-link" onClick={() => scrollTo('metodo')}><span className="play-icon"><Play size={12} fill="currentColor" /></span> Conoce Movea</button>
           </div>
           <div className="hero-note">
             <span className="avatar-stack"><i /><i /><i /></span>
@@ -51,7 +51,7 @@ export function HomePage() {
           <div className="hero-image-wrap"><img src={danceImages.hero} alt="Bailarina en movimiento en un estudio" /></div>
           <div className="hero-sticker"><Sparkles size={18} /><span>El baile también<br />es una forma<br /><i>de ser tú.</i></span></div>
           <div className="hero-arch" />
-          <div className="vertical-label">MÓVEA / 01 — DANZA CONSCIENTE</div>
+          <div className="vertical-label">Movea / 01 — DANZA CONSCIENTE</div>
         </div>
       </section>
 
@@ -62,7 +62,7 @@ export function HomePage() {
         <div className="intro-grid">
           <h2>El cuerpo sabe<br /><em>el camino.</em></h2>
           <div className="intro-copy">
-            <p>En Móvea creemos que bailar no es hacerlo perfecto. Es escucharte, habitar tu cuerpo y encontrar una manera más auténtica de expresarte.</p>
+            <p>En Movea creemos que bailar no es hacerlo perfecto. Es escucharte, habitar tu cuerpo y encontrar una manera más auténtica de expresarte.</p>
             <button className="text-link" onClick={() => scrollTo('metodo')}>Conoce nuestra historia <ArrowRight size={16} /></button>
           </div>
         </div>
@@ -98,7 +98,7 @@ export function HomePage() {
       <section className="method section-wrap" id="metodo">
         <div className="method-image">
           <img src={danceImages.class} alt="Grupo de mujeres bailando juntas" />
-          <div className="image-caption">Móvea / Movimiento compartido</div>
+          <div className="image-caption">Movea / Movimiento compartido</div>
         </div>
         <div className="method-copy">
           <div className="section-kicker">03 / Nuestro método</div>
@@ -130,7 +130,7 @@ export function HomePage() {
         <div className="quote-mark">"</div>
         <div className="testimonial-content">
           <div className="stars"><Star size={15} fill="currentColor" /><Star size={15} fill="currentColor" /><Star size={15} fill="currentColor" /><Star size={15} fill="currentColor" /><Star size={15} fill="currentColor" /></div>
-          <blockquote>"Móvea me devolvió las ganas de bailar sin pensar en si lo estaba haciendo bien o mal. Ahora bailo para sentirme presente."</blockquote>
+          <blockquote>"Movea me devolvió las ganas de bailar sin pensar en si lo estaba haciendo bien o mal. Ahora bailo para sentirme presente."</blockquote>
           <p>— Ana, alumna desde 2022</p>
         </div>
       </section>

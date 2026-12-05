@@ -99,6 +99,23 @@ void main() {
     expect(sub.paidCents, Promotions.monthlyPlanCents);
   });
 
+  test('Movea Plus: precio propio, sin descuento de primer mes, y el descuento ya no vuelve', () async {
+    await backend.signUp('plus@movea.dance', 'plus12345', 'Plus');
+    expect(await backend.subscribe(plan: 'vip'), isNotNull); // plan inventado
+    expect(await backend.subscribe(plan: SubscriptionPlan.plus), isNull);
+    var sub = (await backend.fetchSubscription()).data!;
+    expect(sub.plan, SubscriptionPlan.plus);
+    expect(sub.paidCents, Promotions.plusPlanCents);
+    expect(sub.firstMonthDiscount, isFalse);
+    expect(await backend.subscribe(), isNotNull); // ya tiene un plan activo
+    expect(await backend.cancelSubscription(), isNull);
+    expect((await backend.fetchSubscription()).data!.plan, SubscriptionPlan.plus);
+    expect(await backend.subscribe(), isNull); // cambia al mensual: precio completo, sin descuento
+    sub = (await backend.fetchSubscription()).data!;
+    expect(sub.plan, SubscriptionPlan.monthly);
+    expect(sub.paidCents, Promotions.monthlyPlanCents);
+  });
+
   test('promociones configurables: solo admin guarda, la suscripción usa el precio nuevo', () async {
     await backend.signUp('cfg@movea.dance', 'cfg12345', 'Cfg');
     final custom = PromoSettings.defaults.copyWith(monthlyPriceCents: 8000, firstMonthPercentOff: 50);

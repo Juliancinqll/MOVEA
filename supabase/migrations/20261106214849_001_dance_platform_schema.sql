@@ -1,5 +1,5 @@
 /*
-# Móvea — Dance course platform schema
+# Movea — Dance course platform schema
 
 Creates the full data model for an online dance school: user profiles (student/admin),
 instructors, courses with modules and lessons, packages that bundle courses, purchases,

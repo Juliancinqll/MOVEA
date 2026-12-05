@@ -55,17 +55,17 @@ void main() {
     await settle(tester);
 
     // Valores iniciales y vista previa.
-    expect(find.textContaining('El primer mes costará S/ 24.50 y luego S/ 49.00 al mes'), findsOneWidget);
+    expect(find.textContaining('El primer mes del plan mensual costará S/ 14.95 y luego S/ 29.90 al mes'), findsOneWidget);
     expect(find.byType(PromoCard), findsNWidgets(2));
 
     // Precio 80, descuento 25% → primer mes S/ 60.00.
     await tester.enterText(find.byType(TextField).at(0), '80');
-    await tester.enterText(find.byType(TextField).at(1), '25');
+    await tester.enterText(find.byType(TextField).at(2), '25');
     await tester.pump();
-    expect(find.textContaining('El primer mes costará S/ 60.00 y luego S/ 80.00 al mes'), findsOneWidget);
+    expect(find.textContaining('El primer mes del plan mensual costará S/ 60.00 y luego S/ 80.00 al mes'), findsOneWidget);
 
     // Título de la primera tarjeta.
-    await tester.enterText(find.byType(TextField).at(2), 'CLASE DE\nBIENVENIDA');
+    await tester.enterText(find.byType(TextField).at(3), 'CLASE DE\nBIENVENIDA');
     await tester.pump();
     expect(find.text('CLASE DE\nBIENVENIDA'), findsNWidgets(2)); // el campo y la vista previa en vivo
 
@@ -81,7 +81,7 @@ void main() {
     expect(promo.settings.firstMonthCents, 6000); // se aplica al instante en la app
 
     // Un dato inválido no se guarda y muestra el motivo.
-    await tester.enterText(find.byType(TextField).at(1), '150');
+    await tester.enterText(find.byType(TextField).at(2), '150');
     await tester.pump();
     await tester.ensureVisible(find.text('Guardar promociones'));
     await tester.tap(find.text('Guardar promociones'));

@@ -583,6 +583,7 @@ class FirebaseBackend extends FirebaseAuthBackend {
       currentPeriodEnd: end.toDate(),
       paidCents: (data['paid_cents'] as num?)?.toInt() ?? 0,
       firstMonthDiscount: data['first_month_discount'] == true,
+      plan: SubscriptionPlan.all.contains(data['plan']) ? data['plan'] as String : SubscriptionPlan.monthly,
     );
   }
 
@@ -644,16 +645,20 @@ class FirebaseBackend extends FirebaseAuthBackend {
   }
 
   @override
-  Future<String?> subscribe() => _write(() async {
+  Future<String?> subscribe({String plan = SubscriptionPlan.monthly}) => _write(() async {
+        if (!SubscriptionPlan.all.contains(plan)) throw StateError('Plan no válido.');
         final current = _toSubscription(await _subscriptionRef.get());
         if (current != null && current.isActive && !current.canceled) {
-          throw StateError('Ya tienes una suscripción activa.');
+          throw StateError('Ya tienes un plan activo.');
         }
-        final first = current == null;
         final promo = await _promoSettings();
+        final plus = plan == SubscriptionPlan.plus;
+        // El descuento del primer mes es del plan mensual y solo si nunca se había suscrito.
+        final first = current == null && !plus;
         await _subscriptionRef.set({
           'status': 'active',
-          'paid_cents': first ? promo.firstMonthCents : promo.monthlyPriceCents,
+          'plan': plan,
+          'paid_cents': plus ? promo.plusPriceCents : (first ? promo.firstMonthCents : promo.monthlyPriceCents),
           'first_month_discount': first,
           'current_period_end':
               Timestamp.fromDate(DateTime.now().add(const Duration(days: Promotions.periodDays))),
@@ -724,6 +729,7 @@ class FirebaseBackend extends FirebaseAuthBackend {
           'status': active ? 'active' : 'canceled',
           'paid_cents': active ? 0 : (current?.paidCents ?? 0),
           'first_month_discount': current?.firstMonthDiscount ?? false,
+          'plan': current?.plan ?? SubscriptionPlan.monthly,
           // Cancelar desde administración corta el acceso ahora mismo.
           'current_period_end':
               Timestamp.fromDate(active ? now.add(const Duration(days: Promotions.periodDays)) : now),

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/promotions.dart';
+import '../state/auth_controller.dart';
 import '../state/cart_controller.dart';
 import '../state/library_controller.dart';
+import '../state/promo_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 
@@ -31,6 +33,29 @@ class PromoDiscountRow extends StatelessWidget {
           const Spacer(),
           Text('−${formatPrice(pricing.discountCents)}', style: AppText.sans(size: 12, color: AppColors.rose)),
         ],
+      ),
+    );
+  }
+}
+
+/// Aviso para quien aún no inició sesión: la promoción se asigna sola al pagar, solo en la primera compra.
+class PromoGuestNote extends StatelessWidget {
+  const PromoGuestNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthController>();
+    final cart = context.watch<CartController>();
+    final promo = context.watch<PromoController>().settings;
+    final hasCourse = cart.items.any((i) => !i.isProduct);
+    if (auth.isLoggedIn || !promo.firstFreeEnabled || !hasCourse) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(12),
+      color: AppColors.cardRose,
+      child: Text(
+        'Si es tu primera compra, tu primer curso va gratis. Se aplica solo al pagar.',
+        style: AppText.sans(size: 11, color: AppColors.wine, height: 1.5),
       ),
     );
   }

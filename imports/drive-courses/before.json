@@ -1,0 +1,124 @@
+{
+  "courses": {
+    "documents": [
+      {
+        "name": "projects/movea-server/databases/(default)/documents/courses/1s4T7Y4r4CufjXsRBwmR",
+        "fields": {
+          "instructor_id": {
+            "nullValue": null
+          },
+          "sample_video_url": {
+            "nullValue": null
+          },
+          "description": {
+            "stringValue": "Curso donde aprenderas a bailar"
+          },
+          "price_cents": {
+            "integerValue": "2000"
+          },
+          "title": {
+            "stringValue": "Curso de baile"
+          },
+          "is_published": {
+            "booleanValue": true
+          },
+          "level": {
+            "stringValue": "Intermedio"
+          },
+          "image_url": {
+            "nullValue": null
+          },
+          "is_featured": {
+            "booleanValue": true
+          },
+          "sort_order": {
+            "integerValue": "0"
+          },
+          "duration_text": {
+            "stringValue": "6 semanas"
+          },
+          "style": {
+            "stringValue": "Ballet"
+          }
+        },
+        "createTime": "2026-11-25T06:36:55.597465Z",
+        "updateTime": "2026-11-25T06:36:55.597465Z"
+      }
+    ]
+  },
+  "instructors": {},
+  "modules": {
+    "documents": [
+      {
+        "name": "projects/movea-server/databases/(default)/documents/modules/X4knhZO7rj6Gp2a7v2OD",
+        "fields": {
+          "title": {
+            "stringValue": "Como calentar"
+          },
+          "sort_order": {
+            "integerValue": "0"
+          },
+          "course_id": {
+            "stringValue": "1s4T7Y4r4CufjXsRBwmR"
+          }
+        },
+        "createTime": "2026-11-25T06:37:17.800912Z",
+        "updateTime": "2026-11-25T06:37:17.800912Z"
+      }
+    ]
+  },
+  "lessons": {
+    "documents": [
+      {
+        "name": "projects/movea-server/databases/(default)/documents/lessons/TKax3PL94Ior6qweQZJm",
+        "fields": {
+          "module_id": {
+            "stringValue": "X4knhZO7rj6Gp2a7v2OD"
+          },
+          "sort_order": {
+            "integerValue": "0"
+          },
+          "duration_seconds": {
+            "integerValue": "150"
+          },
+          "is_free_sample": {
+            "booleanValue": false
+          },
+          "title": {
+            "stringValue": "Prueba de video"
+          },
+          "course_id": {
+            "stringValue": "1s4T7Y4r4CufjXsRBwmR"
+          }
+        },
+        "createTime": "2026-12-04T02:15:49.150151Z",
+        "updateTime": "2026-12-04T02:15:49.150151Z"
+      },
+      {
+        "name": "projects/movea-server/databases/(default)/documents/lessons/bAWXnHGyCeGeU0GgkFtG",
+        "fields": {
+          "title": {
+            "stringValue": "COMO CALENTAR ANTES DE HACER EJERCICIO"
+          },
+          "module_id": {
+            "stringValue": "X4knhZO7rj6Gp2a7v2OD"
+          },
+          "duration_seconds": {
+            "integerValue": "612"
+          },
+          "sort_order": {
+            "integerValue": "0"
+          },
+          "course_id": {
+            "stringValue": "1s4T7Y4r4CufjXsRBwmR"
+          },
+          "is_free_sample": {
+            "booleanValue": false
+          }
+        },
+        "createTime": "2026-11-25T06:38:21.691799Z",
+        "updateTime": "2026-11-25T06:38:21.691799Z"
+      }
+    ]
+  }
+}

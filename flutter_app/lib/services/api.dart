@@ -40,7 +40,7 @@ class Api {
   static Future<String?> savePromoSettings(PromoSettings s) => backend.savePromoSettings(s);
   static Future<ApiResult<bool>> isFirstPurchaseEligible() => backend.isFirstPurchaseEligible();
   static Future<ApiResult<Subscription?>> fetchSubscription() => backend.fetchSubscription();
-  static Future<String?> subscribe() => backend.subscribe();
+  static Future<String?> subscribe({String plan = SubscriptionPlan.monthly}) => backend.subscribe(plan: plan);
   static Future<String?> cancelSubscription() => backend.cancelSubscription();
 
   // Pagos (admin)

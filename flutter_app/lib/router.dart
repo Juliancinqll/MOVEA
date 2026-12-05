@@ -12,7 +12,7 @@ import 'pages/learn_page.dart';
 import 'pages/my_courses_page.dart';
 import 'pages/profile_page.dart';
 import 'pages/shop_page.dart';
-import 'pages/subscription_page.dart';
+import 'pages/plans_page.dart';
 import 'state/auth_controller.dart';
 import 'widgets/site_shell.dart';
 
@@ -55,7 +55,7 @@ GoRouter buildRouter(AuthController auth) {
             path: '/shop/:id',
             pageBuilder: (c, s) => page(s, ProductDetailPage(productId: s.pathParameters['id']!)),
           ),
-          GoRoute(path: '/subscription', pageBuilder: (c, s) => page(s, const SubscriptionPage())),
+          GoRoute(path: '/subscription', pageBuilder: (c, s) => page(s, const PlansPage())),
           GoRoute(path: '/cart', pageBuilder: (c, s) => page(s, const CartPage())),
           GoRoute(path: '/my-courses', pageBuilder: (c, s) => page(s, const MyCoursesPage())),
           // Rutas hermanas con la misma key: al cambiar de lección se conserva

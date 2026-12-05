@@ -7,20 +7,37 @@ import 'models.dart';
 class Promotions {
   Promotions._();
 
-  /// Mensualidad completa, en céntimos (S/ 49.00).
-  static const monthlyPlanCents = 4900;
+  /// Plan mensual, en céntimos (S/ 29.90).
+  static const monthlyPlanCents = 2990;
+
+  /// Movea Plus: suscripción + 1 prenda o accesorio de la tienda (S/ 59.90).
+  static const plusPlanCents = 5990;
+
+  /// Precio mínimo sugerido de una clase individual (S/ 19.90), si el catálogo aún no carga.
+  static const singleClassCents = 1990;
 
   /// Descuento del primer mes de la suscripción.
   static const firstMonthPercentOff = 50;
 
-  /// Precio del primer mes (S/ 24.50).
+  /// Precio del primer mes del plan mensual (S/ 14.95).
   static const firstMonthCents = monthlyPlanCents * (100 - firstMonthPercentOff) ~/ 100;
 
   /// Duración de cada periodo pagado.
   static const periodDays = 30;
 }
 
-/// Suscripción mensual: acceso a todos los cursos mientras esté vigente.
+/// Planes de suscripción. Los dos dan acceso a todos los cursos; Plus además incluye
+/// una prenda o accesorio de la tienda.
+class SubscriptionPlan {
+  SubscriptionPlan._();
+  static const monthly = 'monthly';
+  static const plus = 'plus';
+  static const all = {monthly, plus};
+
+  static String label(String plan) => plan == plus ? 'Movea Plus' : 'Plan mensual';
+}
+
+/// Suscripción: acceso a todos los cursos mientras esté vigente.
 /// El cobro es simulado y no se renueva solo: al vencer hay que renovarla.
 class Subscription {
   final String status; // 'active' | 'canceled'
@@ -28,11 +45,15 @@ class Subscription {
   final int paidCents;
   final bool firstMonthDiscount;
 
+  /// [SubscriptionPlan.monthly] | [SubscriptionPlan.plus]. Las anteriores a los planes son mensuales.
+  final String plan;
+
   const Subscription({
     required this.status,
     required this.currentPeriodEnd,
     required this.paidCents,
     required this.firstMonthDiscount,
+    this.plan = SubscriptionPlan.monthly,
   });
 
   /// Da acceso: pagada y dentro del periodo. Cancelada sigue valiendo hasta que termine el periodo.
@@ -114,7 +135,7 @@ class PromoCardConfig {
     required this.textColor,
   });
 
-  static const links = {'/catalog': 'Catálogo', '/subscription': 'Suscripción'};
+  static const links = {'/catalog': 'Catálogo', '/subscription': 'Planes'};
 
   PromoCardConfig copyWith({
     bool? enabled,
@@ -152,8 +173,11 @@ class PromoCardConfig {
 
 /// Todo lo que administración puede cambiar de las promociones.
 class PromoSettings {
-  /// Mensualidad completa, en céntimos.
+  /// Plan mensual, en céntimos.
   final int monthlyPriceCents;
+
+  /// Movea Plus (suscripción + prenda o accesorio), en céntimos.
+  final int plusPriceCents;
 
   /// 0–100. 0 = el primer mes cuesta lo mismo.
   final int firstMonthPercentOff;
@@ -166,6 +190,7 @@ class PromoSettings {
 
   const PromoSettings({
     required this.monthlyPriceCents,
+    this.plusPriceCents = Promotions.plusPlanCents,
     required this.firstMonthPercentOff,
     required this.firstFreeEnabled,
     required this.freeCard,
@@ -183,25 +208,28 @@ class PromoSettings {
       text: 'Elige tu estilo y empieza hoy.',
       action: 'Elegir mi curso',
       link: '/catalog',
-      background: '#FF4F8B',
-      brand: '#3D1126',
-      titleColor: '#3D1126',
-      textColor: '#3D1126',
+      // Paleta de marca: Pastel #E8CFE3 con texto Vino #6B1E3A.
+      background: '#E8CFE3',
+      brand: '#6B1E3A',
+      titleColor: '#6B1E3A',
+      textColor: '#6B1E3A',
     ),
     monthCard: PromoCardConfig(
       title: 'TU PRIMER\nMES CON\nDESCUENTO',
       text: 'Suscríbete y baila a tu ritmo por {precio} el primer mes.',
-      action: 'Suscribirme',
+      action: 'Ver planes',
       link: '/subscription',
-      background: '#3D1126',
-      brand: '#FFC145',
-      titleColor: '#FFC145',
+      // Vino #6B1E3A con títulos Pastel #E8CFE3 y texto Blanco.
+      background: '#6B1E3A',
+      brand: '#E8CFE3',
+      titleColor: '#E8CFE3',
       textColor: '#FFFFFF',
     ),
   );
 
   PromoSettings copyWith({
     int? monthlyPriceCents,
+    int? plusPriceCents,
     int? firstMonthPercentOff,
     bool? firstFreeEnabled,
     PromoCardConfig? freeCard,
@@ -209,6 +237,7 @@ class PromoSettings {
   }) =>
       PromoSettings(
         monthlyPriceCents: monthlyPriceCents ?? this.monthlyPriceCents,
+        plusPriceCents: plusPriceCents ?? this.plusPriceCents,
         firstMonthPercentOff: firstMonthPercentOff ?? this.firstMonthPercentOff,
         firstFreeEnabled: firstFreeEnabled ?? this.firstFreeEnabled,
         freeCard: freeCard ?? this.freeCard,
@@ -217,7 +246,8 @@ class PromoSettings {
 
   /// Primer error de validación para mostrar a la administradora, o null si todo está bien.
   String? validate() {
-    if (monthlyPriceCents < 100 || monthlyPriceCents > 1000000) return 'La mensualidad debe estar entre 1 y 10000.';
+    if (monthlyPriceCents < 100 || monthlyPriceCents > 1000000) return 'El plan mensual debe costar entre 1 y 10000.';
+    if (plusPriceCents < 100 || plusPriceCents > 1000000) return 'Movea Plus debe costar entre 1 y 10000.';
     if (firstMonthPercentOff < 0 || firstMonthPercentOff > 100) return 'El descuento va de 0 a 100%.';
     for (final (name, c) in [('gratis', freeCard), ('suscripción', monthCard)]) {
       if (c.title.trim().isEmpty || c.title.length > 120) return 'El título de la tarjeta $name es obligatorio (máx. 120).';
@@ -245,6 +275,7 @@ class PromoSettings {
         };
     return {
       'monthly_price_cents': monthlyPriceCents,
+      'plus_price_cents': plusPriceCents,
       'first_month_percent_off': firstMonthPercentOff,
       'first_month_cents': firstMonthCents,
       'first_free_enabled': firstFreeEnabled,
@@ -272,6 +303,7 @@ class PromoSettings {
         );
     return PromoSettings(
       monthlyPriceCents: num_('monthly_price_cents', defaults.monthlyPriceCents),
+      plusPriceCents: num_('plus_price_cents', defaults.plusPriceCents),
       firstMonthPercentOff: num_('first_month_percent_off', defaults.firstMonthPercentOff),
       firstFreeEnabled: flag('first_free_enabled', defaults.firstFreeEnabled),
       freeCard: card('card1', defaults.freeCard),

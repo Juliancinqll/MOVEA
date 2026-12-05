@@ -302,7 +302,7 @@ class _Navbar extends StatelessWidget {
             const SizedBox(width: 26),
             _NavLink('Tienda', active: _isActive(location, 'shop'), onTap: () => onGo('/shop')),
             const SizedBox(width: 26),
-            _NavLink('Suscripción', active: _isActive(location, 'subscription'), onTap: () => onGo('/subscription')),
+            _NavLink('Planes', active: _isActive(location, 'subscription'), onTap: () => onGo('/subscription')),
             if (profile != null) ...[
               const SizedBox(width: 26),
               _NavLink('Mis cursos', active: _isActive(location, 'my-courses'), onTap: () => onGo('/my-courses')),
@@ -525,7 +525,7 @@ class _MobileMenu extends StatelessWidget {
           const SizedBox(height: 20),
           _NavLink('Tienda', active: _isActive(location, 'shop'), onTap: () => onGo('/shop')),
           const SizedBox(height: 20),
-          _NavLink('Suscripción', active: _isActive(location, 'subscription'), onTap: () => onGo('/subscription')),
+          _NavLink('Planes', active: _isActive(location, 'subscription'), onTap: () => onGo('/subscription')),
           if (profile != null) ...[
             const SizedBox(height: 20),
             _NavLink('Mis cursos', active: _isActive(location, 'my-courses'), onTap: () => onGo('/my-courses')),

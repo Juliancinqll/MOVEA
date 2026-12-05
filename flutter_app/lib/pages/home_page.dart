@@ -7,11 +7,14 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../services/api.dart';
+import '../state/auth_controller.dart';
+import '../state/library_controller.dart';
 import '../state/promo_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/common.dart';
 import '../widgets/course_card.dart';
+import '../widgets/product_card.dart';
 import '../widgets/promo_card.dart';
 import '../widgets/site_shell.dart';
 import '../widgets/states.dart';
@@ -39,6 +42,7 @@ class _HomePageState extends State<HomePage> {
   final _metodoKey = GlobalKey();
   List<Course> _featured = [];
   List<Course> _all = [];
+  List<Product> _products = [];
   bool _loading = true;
 
   @override
@@ -48,23 +52,29 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _load() async {
-    final results = await Future.wait([Api.fetchFeaturedCourses(), Api.fetchCourses()]);
+    final results = await Future.wait([Api.fetchFeaturedCourses(), Api.fetchCourses(), Api.fetchProducts()]);
     if (!mounted) return;
     setState(() {
-      _featured = results[0].data;
-      _all = results[1].data;
+      _featured = results[0].data as List<Course>;
+      _all = results[1].data as List<Course>;
+      _products = (results[2].data as List<Product>).where((p) => p.isPublished).toList();
       _loading = false;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final featured = (_featured.isNotEmpty ? _featured : _all).take(3).toList();
+    // Destacados primero; si hay menos de 3, se completa con el resto de cursos publicados.
+    final featured = [
+      ..._featured,
+      ..._all.where((c) => !_featured.any((f) => f.id == c.id)),
+    ].take(3).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Hero(onKnowMore: () => scrollToSection(_metodoKey)),
         const _Marquee(),
+        const _CampaignBanner(),
         const _Promotions(),
         _Intro(onKnowMore: () => scrollToSection(_metodoKey)),
         if (_loading)
@@ -72,7 +82,7 @@ class _HomePageState extends State<HomePage> {
         else
           _FeaturedCourses(courses: featured),
         _Method(key: _metodoKey),
-        if (!_loading && _all.length > 3) _AllCourses(courses: _all.take(6).toList()),
+        if (!_loading && _products.isNotEmpty) _ShopSection(products: _products.take(Breakpoints.isMobile(context) ? 3 : 6).toList()),
         const _Testimonial(),
         const _Join(),
       ],
@@ -658,12 +668,12 @@ class _Method extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Catálogo completo
+// Tienda (ropa y accesorios)
 // ---------------------------------------------------------------------------
 
-class _AllCourses extends StatelessWidget {
-  const _AllCourses({required this.courses});
-  final List<Course> courses;
+class _ShopSection extends StatelessWidget {
+  const _ShopSection({required this.products});
+  final List<Product> products;
 
   @override
   Widget build(BuildContext context) {
@@ -671,12 +681,12 @@ class _AllCourses extends StatelessWidget {
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Kicker('04 / Catálogo completo'),
+        const Kicker('04 / Tienda Movea'),
         const SizedBox(height: 20),
-        EmTitle(const [('Todos los\n', false), ('cursos.', true)], size: _h2Size(context)),
+        EmTitle(const [('Ropa y\n', false), ('accesorios.', true)], size: _h2Size(context)),
       ],
     );
-    final link = TextLink(label: 'Ver catálogo', onTap: () => context.go('/catalog'));
+    final link = TextLink(label: 'Ver toda la tienda', onTap: () => context.go('/shop'));
 
     return SectionWrap(
       padding: const EdgeInsets.only(top: 60, bottom: 40),
@@ -692,7 +702,7 @@ class _AllCourses extends StatelessWidget {
               children: [Flexible(child: heading), const SizedBox(width: 24), link],
             ),
           const SizedBox(height: 40),
-          CourseGrid(courses: courses),
+          ProductGrid(products: products),
         ],
       ),
     );
@@ -914,6 +924,36 @@ class _DashedCirclePainter extends CustomPainter {
 }
 
 // ---------------------------------------------------------------------------
+// Banner de campaña
+// ---------------------------------------------------------------------------
+
+/// Banner de la campaña "Tu ritmo, tu espacio, tu movimiento". Toda la pieza lleva al catálogo.
+class _CampaignBanner extends StatelessWidget {
+  const _CampaignBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final mobile = Breakpoints.isMobile(context);
+    return SectionWrap(
+      padding: EdgeInsets.only(top: mobile ? 28 : 50),
+      child: Semantics(
+        button: true,
+        label: 'Tu ritmo, tu espacio, tu movimiento. Explora nuestras clases',
+        child: Clickable(
+          onTap: () => context.go('/catalog'),
+          child: Image.asset(
+            'assets/images/campaign_banner.png',
+            fit: BoxFit.fitWidth,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Promociones (textos, colores y precios los edita administración)
 // ---------------------------------------------------------------------------
 
@@ -923,7 +963,14 @@ class _Promotions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<PromoController>().settings;
-    final cards = [settings.freeCard, settings.monthCard].where((c) => c.enabled).toList();
+    final auth = context.watch<AuthController>();
+    final library = context.watch<LibraryController>();
+    // Cada promoción es de una sola vez: quien ya la usó deja de verla. Las visitas ven ambas.
+    final loggedIn = auth.isLoggedIn;
+    final cards = [
+      if (settings.freeCard.enabled && (!loggedIn || (library.loaded && library.firstFreeEligible))) settings.freeCard,
+      if (settings.monthCard.enabled && (!loggedIn || (library.loaded && library.firstMonthEligible))) settings.monthCard,
+    ];
     if (cards.isEmpty) return const SizedBox.shrink();
     final mobile = Breakpoints.isMobile(context);
     final price = formatPrice(settings.firstMonthCents);

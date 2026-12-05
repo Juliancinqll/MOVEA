@@ -16,7 +16,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   AppText.useGoogleFonts = false;
 
-  testWidgets('activar y cancelar una suscripción desde el panel', (tester) async {
+  testWidgets('activar y cancelar un plan desde el panel', (tester) async {
     tester.view.physicalSize = const Size(1200, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -50,21 +50,21 @@ void main() {
     await settle();
 
     expect(find.text('ana@example.com'), findsOneWidget);
-    expect(find.text('Sin suscripción'), findsOneWidget);
+    expect(find.text('Sin plan'), findsOneWidget);
     expect(find.textContaining('1 compra'), findsOneWidget);
 
     await tester.tap(find.text('Activar'));
     await settle();
     await tester.tap(find.widgetWithText(MoveaButton, 'Activar'));
     await settle();
-    expect(find.textContaining('Activa hasta'), findsOneWidget);
+    expect(find.textContaining('activo hasta'), findsOneWidget);
     expect(find.text('Cancelar'), findsOneWidget);
 
     await tester.tap(find.text('Cancelar'));
     await settle();
-    await tester.tap(find.widgetWithText(MoveaButton, 'Cancelar suscripción'));
+    await tester.tap(find.widgetWithText(MoveaButton, 'Cancelar plan'));
     await settle();
-    expect(find.textContaining('Vencida'), findsOneWidget);
+    expect(find.textContaining('vencido'), findsOneWidget);
 
     await tester.tap(find.text('Compras'));
     await settle();

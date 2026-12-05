@@ -24,11 +24,15 @@ service cloud.firestore {
     // Si el documento aún no existe se usan los valores por defecto de lib/models/promotions.dart.
     function monthlyPrice() {
       return exists(/databases/$(database)/documents/settings/promotions)
-        ? get(/databases/$(database)/documents/settings/promotions).data.monthly_price_cents : 4900;
+        ? get(/databases/$(database)/documents/settings/promotions).data.monthly_price_cents : 2990;
+    }
+    function plusPrice() {
+      return exists(/databases/$(database)/documents/settings/promotions)
+        ? get(/databases/$(database)/documents/settings/promotions).data.get('plus_price_cents', 5990) : 5990;
     }
     function firstMonthPrice() {
       return exists(/databases/$(database)/documents/settings/promotions)
-        ? get(/databases/$(database)/documents/settings/promotions).data.first_month_cents : 2450;
+        ? get(/databases/$(database)/documents/settings/promotions).data.first_month_cents : 1495;
     }
     function validCardTexts(en, title, text, action, link) {
       return en is bool
@@ -44,11 +48,12 @@ service cloud.firestore {
         && textColor is string && textColor.matches('^#[0-9A-Fa-f]{6}$');
     }
     function validPromo(d) {
-      return d.keys().hasOnly(['monthly_price_cents', 'first_month_percent_off', 'first_month_cents', 'first_free_enabled',
+      return d.keys().hasOnly(['monthly_price_cents', 'plus_price_cents', 'first_month_percent_off', 'first_month_cents', 'first_free_enabled',
           'card1_enabled', 'card1_title', 'card1_text', 'card1_action', 'card1_link', 'card1_bg', 'card1_brand', 'card1_title_color', 'card1_text_color',
           'card2_enabled', 'card2_title', 'card2_text', 'card2_action', 'card2_link', 'card2_bg', 'card2_brand', 'card2_title_color', 'card2_text_color',
           'updated_at', 'updated_by'])
         && d.monthly_price_cents is int && d.monthly_price_cents >= 100 && d.monthly_price_cents <= 1000000
+        && (!('plus_price_cents' in d) || (d.plus_price_cents is int && d.plus_price_cents >= 100 && d.plus_price_cents <= 1000000))
         && d.first_month_percent_off is int && d.first_month_percent_off >= 0 && d.first_month_percent_off <= 100
         && d.first_month_cents is int
         // first_month_cents == mensualidad * (100 - descuento) / 100, redondeado hacia abajo
@@ -80,9 +85,10 @@ service cloud.firestore {
         && s.city is string && s.city.size() > 0 && s.city.size() <= 80
         && s.notes is string && s.notes.size() <= 300;
     }
-    function validSubscription(d, price, firstMonth) {
-      return d.keys().hasOnly(['status', 'paid_cents', 'first_month_discount', 'current_period_end', 'updated_at'])
+    function validSubscription(d, price, firstMonth, plan) {
+      return d.keys().hasOnly(['status', 'plan', 'paid_cents', 'first_month_discount', 'current_period_end', 'updated_at'])
         && d.status == 'active'
+        && d.plan == plan
         && d.paid_cents == price
         && d.first_month_discount == firstMonth
         && d.current_period_end is timestamp
@@ -156,17 +162,22 @@ service cloud.firestore {
       // crear una vez: el documento no se puede borrar, así que renovar ya cuesta el precio completo.
       match /subscription/{id} {
         allow read: if owner(uid) || admin();
-        allow create: if owner(uid) && id == 'current' && validSubscription(request.resource.data, firstMonthPrice(), true);
+        // Plan mensual: el primer mes lleva descuento. Movea Plus: precio propio y sin descuento.
+        allow create: if owner(uid) && id == 'current' && (
+          validSubscription(request.resource.data, firstMonthPrice(), true, 'monthly')
+          || validSubscription(request.resource.data, plusPrice(), false, 'plus'));
         allow update: if owner(uid) && id == 'current' && (
-          validSubscription(request.resource.data, monthlyPrice(), false)
+          validSubscription(request.resource.data, monthlyPrice(), false, 'monthly')
+          || validSubscription(request.resource.data, plusPrice(), false, 'plus')
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at'])
               && request.resource.data.status == 'canceled'
               && request.resource.data.updated_at == request.time));
         // Administración activa (30 días, sin cobro) o corta la suscripción de un alumno.
         allow create, update: if admin() && id == 'current'
           && exists(/databases/$(database)/documents/users/$(uid))
-          && request.resource.data.keys().hasOnly(['status', 'paid_cents', 'first_month_discount', 'current_period_end', 'updated_at', 'updated_by'])
+          && request.resource.data.keys().hasOnly(['status', 'plan', 'paid_cents', 'first_month_discount', 'current_period_end', 'updated_at', 'updated_by'])
           && request.resource.data.status in ['active', 'canceled']
+          && request.resource.data.plan in ['monthly', 'plus']
           && request.resource.data.paid_cents is int && request.resource.data.paid_cents >= 0
           && request.resource.data.first_month_discount is bool
           && request.resource.data.current_period_end is timestamp

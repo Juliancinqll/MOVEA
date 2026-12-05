@@ -59,7 +59,7 @@ export function AuthPage() {
         <div className="auth-visual">
           <div className="auth-visual-overlay">
             <h2>Baila, conecta,<br /><em>vive.</em></h2>
-            <p>Únete a Móvea y accede a cientos de clases de baile desde donde estés.</p>
+            <p>Únete a Movea y accede a cientos de clases de baile desde donde estés.</p>
           </div>
         </div>
 

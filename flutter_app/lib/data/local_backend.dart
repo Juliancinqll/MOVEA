@@ -644,6 +644,7 @@ class LocalBackend implements Backend {
       currentPeriodEnd: DateTime.parse(j['current_period_end'] as String),
       paidCents: (j['paid_cents'] as num).toInt(),
       firstMonthDiscount: j['first_month_discount'] == true,
+      plan: SubscriptionPlan.all.contains(j['plan']) ? j['plan'] as String : SubscriptionPlan.monthly,
     );
   }
 
@@ -654,18 +655,23 @@ class LocalBackend implements Backend {
   }
 
   @override
-  Future<String?> subscribe() async {
+  Future<String?> subscribe({String plan = SubscriptionPlan.monthly}) async {
     final uid = _uid;
     if (uid == null) return 'No hay sesión';
+    if (!SubscriptionPlan.all.contains(plan)) return 'Plan no válido.';
     final current = _readSubscription(uid);
-    if (current != null && current.isActive && !current.canceled) return 'Ya tienes una suscripción activa.';
-    final first = current == null;
+    if (current != null && current.isActive && !current.canceled) return 'Ya tienes un plan activo.';
+    final promo = _readPromo();
+    final plus = plan == SubscriptionPlan.plus;
+    // El descuento del primer mes es del plan mensual y solo si nunca se había suscrito.
+    final first = current == null && !plus;
     await _prefs.setString(
       _subscriptionKey(uid),
       jsonEncode({
         'status': 'active',
+        'plan': plan,
         'current_period_end': DateTime.now().add(const Duration(days: Promotions.periodDays)).toIso8601String(),
-        'paid_cents': first ? _readPromo().firstMonthCents : _readPromo().monthlyPriceCents,
+        'paid_cents': plus ? promo.plusPriceCents : (first ? promo.firstMonthCents : promo.monthlyPriceCents),
         'first_month_discount': first,
       }),
     );
@@ -681,6 +687,7 @@ class LocalBackend implements Backend {
       _subscriptionKey(uid),
       jsonEncode({
         'status': 'canceled',
+        'plan': current.plan,
         'current_period_end': current.currentPeriodEnd.toIso8601String(),
         'paid_cents': current.paidCents,
         'first_month_discount': current.firstMonthDiscount,

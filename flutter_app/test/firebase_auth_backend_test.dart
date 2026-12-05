@@ -8,6 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:movea/data/firebase_auth_backend.dart';
 import 'package:movea/pages/auth_page.dart';
 import 'package:movea/state/auth_controller.dart';
+import 'package:movea/state/cart_controller.dart';
+import 'package:movea/state/promo_controller.dart';
+import 'package:movea/state/ui_controller.dart';
 import 'package:movea/theme/app_theme.dart';
 import 'package:movea/widgets/common.dart';
 import 'package:provider/provider.dart';
@@ -37,8 +40,13 @@ void main() {
       GoRoute(path: '/auth', builder: (_, __) => const Scaffold(body: SingleChildScrollView(child: AuthPage()))),
       GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('Signed in'))),
     ]);
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: controller,
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: controller),
+        ChangeNotifierProvider(create: (_) => CartController()),
+        ChangeNotifierProvider(create: (_) => PromoController()),
+        ChangeNotifierProvider(create: (_) => UiController()),
+      ],
       child: MaterialApp.router(routerConfig: router, theme: AppTheme.light()),
     ));
     await tester.pumpAndSettle();

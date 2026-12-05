@@ -37,7 +37,7 @@ export function Header({ onOpenCart }: { onOpenCart: () => void }) {
       <div className="topline">Baila · conecta · vive <span>Escuela online de danza consciente</span></div>
       <header className="navbar">
         <button className="brand" onClick={() => go('/')} aria-label="Ir al inicio">
-          <img className="brand-logo" src={logo} alt="Móvea — baila, conecta, vive" />
+          <img className="brand-logo" src={logo} alt="Movea — baila, conecta, vive" />
         </button>
         <nav className={`nav-links ${menuOpen ? 'is-open' : ''}`}>
           <button className={isActive('home') ? 'is-active-nav' : ''} onClick={() => go('/')}>Inicio</button>
@@ -118,7 +118,7 @@ export function Footer() {
     <>
       <footer>
         <div className="footer-brand">
-          <img className="brand-logo" src={logo} alt="Móvea — baila, conecta, vive" />
+          <img className="brand-logo" src={logo} alt="Movea — baila, conecta, vive" />
           <p>Una comunidad para bailar,<br />conectar y vivir.</p>
         </div>
         <div className="footer-links">
@@ -146,7 +146,7 @@ export function Footer() {
           </div>
         </div>
         <div className="footer-social">
-          <span>© 2024 Móvea</span>
+          <span>© 2026 Movea</span>
           <div className="footer-social-icons">
             <a href="#/" aria-label="Instagram"><GraduationCap size={18} /></a>
           </div>

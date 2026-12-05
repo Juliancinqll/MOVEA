@@ -5,6 +5,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../data/bundled_product_images.dart';
+import '../data/bundled_course_images.dart';
 import '../theme/app_theme.dart';
 
 /// Detecta hover (desktop/web) y entrega el estado al builder.
@@ -262,9 +264,16 @@ class MoveaButton extends StatelessWidget {
                 Icon(leadingIcon, size: 16, color: fg),
                 const SizedBox(width: 10),
               ],
-              Text(
-                loading ? 'Procesando...' : label,
-                style: AppText.sans(size: 11, color: fg, letterSpacingEm: 0.02, weight: FontWeight.w500),
+              // Flexible: un texto largo salta de línea en vez de desbordar la tarjeta.
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    loading ? 'Procesando...' : label,
+                    textAlign: TextAlign.center,
+                    style: AppText.sans(size: 11, color: fg, letterSpacingEm: 0.02, weight: FontWeight.w500),
+                  ),
+                ),
               ),
               if (icon != null && !loading) ...[
                 const SizedBox(width: 18),
@@ -425,7 +434,7 @@ class CircleIconButton extends StatelessWidget {
   }
 }
 
-/// Imagen de red con `filter: saturate(x)` y placeholder rosado.
+/// Imagen del catálogo (local cuando está incluida) o de red, con saturación.
 class MoveaImage extends StatelessWidget {
   const MoveaImage(
     this.url, {
@@ -457,17 +466,28 @@ class MoveaImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final placeholder = ColoredBox(color: placeholderColor);
     if (url == null || url!.isEmpty) return placeholder;
+    final asset = bundledProductImages[url] ?? bundledCourseImages[url];
+    Widget networkImage() => Image.network(
+          url!,
+          fit: fit,
+          alignment: alignment,
+          width: double.infinity,
+          height: double.infinity,
+          errorBuilder: (_, __, ___) => placeholder,
+          loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
+        );
     return ColorFiltered(
       colorFilter: ColorFilter.matrix(saturationMatrix(saturation)),
-      child: Image.network(
-        url!,
-        fit: fit,
-        alignment: alignment,
-        width: double.infinity,
-        height: double.infinity,
-        errorBuilder: (_, __, ___) => placeholder,
-        loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
-      ),
+      child: asset == null
+          ? networkImage()
+          : Image.asset(
+              asset,
+              fit: fit,
+              alignment: alignment,
+              width: double.infinity,
+              height: double.infinity,
+              errorBuilder: (_, __, ___) => networkImage(),
+            ),
     );
   }
 }

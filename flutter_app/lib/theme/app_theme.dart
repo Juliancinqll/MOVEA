@@ -19,6 +19,9 @@ class AppColors {
   static const roseSticker = Color(0xFF9E3863);
   static const heading = Color(0xFF3D1126);
 
+  /// Pastel de la guía de marca (#E8CFE3).
+  static const pastel = Color(0xFFE8CFE3);
+
   static const muted = Color(0xFF7F6270);
   static const mutedAlt = Color(0xFF806873);
   static const mutedSoft = Color(0xFF967582);

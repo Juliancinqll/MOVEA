@@ -1,5 +1,5 @@
 /*
-# Móvea — Fix checkout() loop
+# Movea — Fix checkout() loop
 
 The original checkout() iterated with
   FOREACH v_item IN ARRAY jsonb_array_elements(p_items)

@@ -11,7 +11,6 @@ import '../state/auth_controller.dart';
 import '../state/cart_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
-import 'cart_checkout.dart';
 import 'cart_promo.dart';
 import 'common.dart';
 
@@ -24,28 +23,11 @@ class CartDrawer extends StatefulWidget {
 }
 
 class _CartDrawerState extends State<CartDrawer> {
-  bool _checkingOut = false;
-  String? _error;
-
   void _close() => Scaffold.maybeOf(context)?.closeEndDrawer();
 
-  Future<void> _handleCheckout() async {
-    // Los productos necesitan datos de envío: se completan en la página del carrito.
-    if (context.read<CartController>().hasProducts && context.read<AuthController>().isLoggedIn) {
-      _close();
-      context.go('/cart');
-      return;
-    }
-    setState(() {
-      _checkingOut = true;
-      _error = null;
-    });
-    final error = await submitCart(context, onLeave: _close);
-    if (!mounted) return;
-    setState(() {
-      _checkingOut = false;
-      _error = error;
-    });
+  void _openCart() {
+    _close();
+    context.go('/cart');
   }
 
   @override
@@ -159,6 +141,7 @@ class _CartDrawerState extends State<CartDrawer> {
                   ),
                 ),
                 PromoDiscountRow(pricing),
+                const PromoGuestNote(),
                 // .cart-total-row
                 Padding(
                   padding: const EdgeInsets.only(top: 20),
@@ -170,31 +153,10 @@ class _CartDrawerState extends State<CartDrawer> {
                     ],
                   ),
                 ),
-                if (_error != null)
-                  Container(
-                    margin: const EdgeInsets.only(top: 16),
-                    padding: const EdgeInsets.all(12),
-                    color: AppColors.errorBg,
-                    child: Text(_error!, style: AppText.sans(size: 11, color: AppColors.rose)),
-                  ),
                 const SizedBox(height: 24),
                 _CheckoutButton(
-                  label: _checkingOut
-                      ? 'Procesando...'
-                      : auth.isLoggedIn
-                          ? (Api.backend.instantCheckout ? 'Pagar' : 'Solicitar acceso')
-                          : 'Inicia sesión para continuar',
-                  onTap: _checkingOut ? null : _handleCheckout,
-                ),
-                const SizedBox(height: 14),
-                Center(
-                  child: TextLink(
-                    label: 'Ver carrito completo',
-                    onTap: () {
-                      _close();
-                      context.go('/cart');
-                    },
-                  ),
+                  label: 'Pagar',
+                  onTap: _openCart,
                 ),
                 const SizedBox(height: 14),
                 Row(

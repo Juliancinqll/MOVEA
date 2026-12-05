@@ -1,5 +1,5 @@
 /*
-# Móvea — Fix login "Database error querying schema"
+# Movea — Fix login "Database error querying schema"
 
 Users inserted directly into auth.users via SQL (e.g. the demo accounts
 alumno@movea.dance / admin@movea.dance) can end up with NULL in token columns.

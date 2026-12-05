@@ -11,9 +11,10 @@ import 'admin_forms.dart';
 import 'common.dart';
 import 'promo_card.dart';
 
-const _palette = ['#FF4F8B', '#3D1126', '#FFC145', '#FFFFFF', '#691E3A', '#A73361', '#F4DBE5', '#F3EBDF'];
+/// Paleta de marca: Vino, Pastel y Blanco, más sus tonos de apoyo.
+const _palette = ['#6B1E3A', '#E8CFE3', '#FFFFFF', '#3D1126', '#A73361', '#F4DBE5', '#FCF8F8'];
 
-/// Administración → Promociones: precios de la suscripción, "primera clase gratis" y el aspecto
+/// Administración → Promociones: precios de los planes, "primera clase gratis" y el aspecto
 /// (textos, colores, enlace, visibilidad) de las tarjetas de la página de inicio.
 class AdminPromotionsPanel extends StatefulWidget {
   const AdminPromotionsPanel({super.key});
@@ -59,6 +60,7 @@ class _CardEditor {
 
 class _AdminPromotionsPanelState extends State<AdminPromotionsPanel> {
   late final TextEditingController _price;
+  late final TextEditingController _plusPrice;
   late final TextEditingController _percent;
   late bool _firstFree;
   late _CardEditor _free;
@@ -71,11 +73,12 @@ class _AdminPromotionsPanelState extends State<AdminPromotionsPanel> {
     super.initState();
     final s = context.read<PromoController>().settings;
     _price = TextEditingController(text: (s.monthlyPriceCents / 100).toStringAsFixed(2));
+    _plusPrice = TextEditingController(text: (s.plusPriceCents / 100).toStringAsFixed(2));
     _percent = TextEditingController(text: '${s.firstMonthPercentOff}');
     _firstFree = s.firstFreeEnabled;
     _free = _CardEditor(s.freeCard);
     _month = _CardEditor(s.monthCard);
-    for (final c in [_price, _percent, _free.title, _free.text, _free.action, _month.title, _month.text, _month.action]) {
+    for (final c in [_price, _plusPrice, _percent, _free.title, _free.text, _free.action, _month.title, _month.text, _month.action]) {
       c.addListener(_refresh);
     }
   }
@@ -87,19 +90,23 @@ class _AdminPromotionsPanelState extends State<AdminPromotionsPanel> {
   @override
   void dispose() {
     _price.dispose();
+    _plusPrice.dispose();
     _percent.dispose();
     _free.dispose();
     _month.dispose();
     super.dispose();
   }
 
-  int? get _priceCents {
-    final v = double.tryParse(_price.text.trim().replaceAll(',', '.'));
+  static int? _cents(TextEditingController c) {
+    final v = double.tryParse(c.text.trim().replaceAll(',', '.'));
     return v == null ? null : (v * 100).round();
   }
 
+  int? get _priceCents => _cents(_price);
+
   PromoSettings _draft() => PromoSettings(
         monthlyPriceCents: _priceCents ?? -1,
+        plusPriceCents: _cents(_plusPrice) ?? -1,
         firstMonthPercentOff: int.tryParse(_percent.text.trim()) ?? -1,
         firstFreeEnabled: _firstFree,
         freeCard: _free.build(),
@@ -140,6 +147,7 @@ class _AdminPromotionsPanelState extends State<AdminPromotionsPanel> {
     const d = PromoSettings.defaults;
     setState(() {
       _price.text = (d.monthlyPriceCents / 100).toStringAsFixed(2);
+      _plusPrice.text = (d.plusPriceCents / 100).toStringAsFixed(2);
       _percent.text = '${d.firstMonthPercentOff}';
       _firstFree = d.firstFreeEnabled;
       for (final (e, c) in [(_free, d.freeCard), (_month, d.monthCard)]) {
@@ -218,27 +226,34 @@ class _AdminPromotionsPanelState extends State<AdminPromotionsPanel> {
     final firstMonthLabel = firstMonth == null ? '—' : formatPrice(firstMonth);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(
-        'Lo que guardes aquí se aplica al instante en la página de inicio, el carrito y la suscripción. '
+        'Lo que guardes aquí se aplica al instante en la página de inicio, el carrito y los planes. '
         'Los pagos siguen siendo simulados.',
         style: AppText.sans(size: 13, color: AppColors.mutedAlt, height: 1.6),
       ),
-      _heading('Suscripción mensual'),
+      _heading('Planes'),
       AdminField(
-        label: 'Mensualidad ($currencySymbol)',
+        label: 'Plan mensual ($currencySymbol)',
         controller: _price,
-        hint: '49.00',
+        hint: '29.90',
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
       ),
       AdminField(
-        label: 'Descuento del primer mes (%)',
+        label: 'Movea Plus: suscripción + prenda o accesorio ($currencySymbol)',
+        controller: _plusPrice,
+        hint: '59.90',
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+      ),
+      AdminField(
+        label: 'Descuento del primer mes del plan mensual (%)',
         controller: _percent,
         hint: '50',
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       ),
       Text(
-        'El primer mes costará $firstMonthLabel y luego ${cents == null ? '—' : formatPrice(cents)} al mes. '
+        'El primer mes del plan mensual costará $firstMonthLabel y luego ${cents == null ? '—' : formatPrice(cents)} al mes. '
         'Los alumnos que ya pagaron no cambian hasta que renueven.',
         style: AppText.sans(size: 12, color: AppColors.wine),
       ),
@@ -251,7 +266,7 @@ class _AdminPromotionsPanelState extends State<AdminPromotionsPanel> {
       ),
       _heading('Tarjetas de la página de inicio'),
       _cardEditor('Tarjeta 1 · Primera clase gratis', _free, firstMonthLabel),
-      _cardEditor('Tarjeta 2 · Suscripción', _month, firstMonthLabel),
+      _cardEditor('Tarjeta 2 · Primer mes con descuento', _month, firstMonthLabel),
       if (_error != null)
         Container(
           margin: const EdgeInsets.only(bottom: 14),
